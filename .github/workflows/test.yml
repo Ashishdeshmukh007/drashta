@@ -3,6 +3,8 @@ name: Tests
 on:
   push:
     branches: [main]
+    # Texts and the website are not in the app, and Macs are often fully booked. The practice files in samples/ are tested.
+    paths-ignore: ['*.md', '.github/*.md', 'docs/**', 'site/**']
   pull_request:
   workflow_dispatch:
 
