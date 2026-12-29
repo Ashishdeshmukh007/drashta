@@ -304,6 +304,16 @@ test('a table nobody has seen: the guess is right, and only a balance that adds 
   );
 });
 
+test('of the headings of a file only a short number is remembered, and the same headings give the same one', () => {
+  const one = [
+    ['', 'Asha Patil', 'Pune', 'Branch 12'],
+    ['Datum', 'Tekst', 'Bedrag'],
+  ];
+  assert.match(R.shapeOf(one), /^#[0-9a-z]+$/);
+  assert.strictEqual(R.shapeOf(one), R.shapeOf(structuredClone(one)));
+  assert.notStrictEqual(R.shapeOf(one), R.shapeOf(one.slice(1)));
+});
+
 test('IBAN, card and long numbers are never kept', () => {
   assert.doesNotMatch(
     R.hide('To DE89 3704 0044 0532 0130 00 and NL91ABNA0417164300, card 4111111111111111, ABCDE1234F'),

@@ -4,6 +4,7 @@ const LIST = [
   'lock a',
   'lock b',
   'lock c',
+  'lock d',
   'menu',
   'files pdf',
   'files excel',

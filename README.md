@@ -121,7 +121,7 @@ Easy to say, so here is how to prove it in a minute:
 2. **Read one line.** [`src/index.html`](src/index.html) tells the web engine to refuse every connection: `connect-src 'none'`.
 3. **Ask your Mac.** With the app open, this prints nothing: `lsof -i -a -p $(pgrep -x Drashta)`
 
-Your data is one file on your Mac, in `~/Library/Application Support/Drashta`, with a copy for each of the last 14 days you used it. Set a PIN and it is scrambled with AES-256. Touch ID opens it with a key that never leaves the security chip, and a paper code gets you back in if you forget the PIN. What this protects against, and what it does not, is written down in [SECURITY.md](.github/SECURITY.md).
+Your data is one file on your Mac, in `~/Library/Application Support/Drashta`, with a copy for each of the last 14 days you used it. Set a PIN and it is scrambled with AES-256. The PIN and Touch ID work only together with the security chip of your Mac, so a copied file is no use to anybody else. A paper code gets you back in if you forget the PIN or change to a new Mac. What this protects against, and what it does not, is written down in [SECURITY.md](.github/SECURITY.md).
 
 ## Can I trust the numbers?
 
@@ -200,10 +200,11 @@ No. It is your own numbers, sorted and explained with common rules of thumb. For
 
 ## Where it is going
 
-- [ ] A build checked by Apple, so the first-start message goes away
-- [ ] More banks, and the OFX, QIF and CAMT.053 formats
-- [ ] The screens in more languages
-- [x] Statements with passwords, photos, twelve currencies, a printed report, Touch ID
+- [ ] [More banks](https://github.com/Ashishdeshmukh007/drashta/issues/1), and the formats [OFX and QIF](https://github.com/Ashishdeshmukh007/drashta/issues/2) and [CAMT.053 and MT940](https://github.com/Ashishdeshmukh007/drashta/issues/3)
+- [ ] [A build checked by Apple](https://github.com/Ashishdeshmukh007/drashta/issues/5), so the first-start message goes away
+- [ ] [The screens in more languages](https://github.com/Ashishdeshmukh007/drashta/issues/6)
+- [ ] [Windows and Linux](https://github.com/Ashishdeshmukh007/drashta/issues/7)
+- [x] Statements with passwords, photos, twelve currencies, a printed report, Touch ID, a PIN tied to the security chip
 
 Ideas and votes are welcome in [Discussions](https://github.com/Ashishdeshmukh007/drashta/discussions).
 

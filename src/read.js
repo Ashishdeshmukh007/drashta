@@ -1075,15 +1075,13 @@ function guessColumns(rows) {
     ? { ...map, [last]: 'balance' }
     : map;
 }
-// The same bank sends the same headings every time.
+// The same bank sends the same headings every time. Only a short number is made of them, because the first line of a file can also hold a name.
 const shapeOf = rows => {
-  const r = rows.find(x => x.filter(hasText).length > 2) || [];
-  return r.some(isDay)
-    ? `${r.length} columns`
-    : r
-        .map(c => String(c).trim())
-        .join('|')
-        .slice(0, 400);
+  const r = rows.find(x => x.filter(hasText).length > 2) || [],
+    words = r.some(isDay) ? `${r.length} columns` : r.map(c => String(c).trim()).join('|');
+  let n = 5381;
+  for (const sign of words) n = (n * 33 + sign.codePointAt(0)) % 4294967291;
+  return `#${n.toString(36)}`;
 };
 
 // A CSV is plain text: UTF-8 if the bytes allow it, else the older Windows letters many German and French banks still use. null = not a text table.

@@ -62,6 +62,12 @@ export async function start(width = 1440, _port, more = {}) {
     }
     return v ?? undefined;
   };
+  // Waits for a line in the page, or a function here, to be true, however slow the Mac is. False when it never is.
+  const until = async (js, ms = 20000) => {
+    for (const end = Date.now() + ms; Date.now() < end; await wait(60))
+      if (await (typeof js === 'function' ? js() : run(js))) return true;
+    return false;
+  };
   const size = (w, h) => ask('size', { w, h });
   const picture = async (path, box = {}) => {
     await ask('shot', { path, ...box });
@@ -110,6 +116,7 @@ export async function start(width = 1440, _port, more = {}) {
     gone,
     send,
     run,
+    until,
     files: paths => ask('files', { paths }),
     snap,
     shot,

@@ -18,8 +18,9 @@ const go = async h => {
   await wait(350);
 };
 const click = async sel => {
-  const hit = await c.run(
+  const hit = await c.until(
     `(()=>{const e=document.querySelector(${JSON.stringify(sel)}); if(!e) return false; e.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})); return true})()`,
+    6000,
   );
   if (!hit) {
     bad++;
@@ -182,7 +183,7 @@ for (const [h, sel, test] of part === 'b' ? each.slice(0, 11) : each.slice(11)) 
   if (await click(sel))
     ok(
       `${h} ${sel}`,
-      await c.run(test),
+      await c.until(test, 6000),
       await c.run(`JSON.stringify({only,place:view.place,who:view.who?'set':'',month:view.month})`),
     );
 }
@@ -202,10 +203,9 @@ for (const [h, id, test] of [
   await c.run(
     `(()=>{const e=main.querySelector('[data-chart=${id}]'),r=e.getBoundingClientRect();e.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.left+r.width*.3,clientY:r.top+r.height*.8}))})()`,
   );
-  await wait(300);
   ok(
     `${h} tap on the line chart`,
-    await c.run(test),
+    await c.until(test, 6000),
     await c.run(`(main.querySelector('.spotline,.dayline')?.innerText||'').replace(/\\n/g,' ').slice(0,150)`),
   );
 }

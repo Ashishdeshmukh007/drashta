@@ -13,6 +13,7 @@ const readNote = key => {
     return '';
   }
 };
+if (/^\{"[^#]/.test(readNote(COLUMNS_KEY))) keepNote(COLUMNS_KEY, ''); // before 1.0 the words of a file stood in it
 const panel = document.getElementById('panel');
 let badBill = null; // sudden bill on the Savings page, null = a normal example
 let familySums = false; // amounts on the family sheet

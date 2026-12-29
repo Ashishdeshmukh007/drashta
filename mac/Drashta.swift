@@ -64,9 +64,15 @@ final class Store {
       $0.pathExtension == "json"
     }.sorted { $0.path < $1.path }
   }
-  // The first use of a day keeps what the last one left behind. `fresh` drops the older copies: they would open with an old PIN, or with none.
+  // The first use of a day keeps what the last one left behind. `fresh` drops everything older, also a damaged file that was kept:
+  // it would open with an old PIN, or with none.
   func copyDay(fresh: Bool = false) {
-    if fresh { days.forEach { try? FileManager.default.removeItem(at: $0) } }
+    if fresh {
+      let all = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+      for old in days + all.filter({ $0.lastPathComponent.hasPrefix("unreadable-") }) {
+        try? FileManager.default.removeItem(at: old)
+      }
+    }
     day = Self.today
     let copy = copies.appendingPathComponent(day + ".json")
     if !FileManager.default.fileExists(atPath: copy.path) { try? FileManager.default.copyItem(at: file, to: copy) }
@@ -87,23 +93,24 @@ final class Store {
   var fake = ""  // the day a test pretends it is
 #endif
 
-// ---- the fingerprint ----
-// The key to the data is wrapped by a second key that never leaves the security chip. The chip uses it only after a matching finger,
-// and forgets it for good when the fingerprints on this Mac change.
-enum Finger {
-  static var ready: Bool {
-    SecureEnclave.isAvailable && LAContext().canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
+// ---- the security chip ----
+// A secret is wrapped by a second key that never leaves the security chip of this Mac, so a copied file is of no use anywhere else.
+// For the fingerprint, the chip uses that key only after a matching finger, and forgets it for good when the fingerprints on this Mac change.
+enum Chip {
+  static var ready: Bool { SecureEnclave.isAvailable }
+  static var finger: Bool {
+    ready && LAContext().canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
   }
   private static func wrap(_ secret: SharedSecret) -> SymmetricKey {
     secret.hkdfDerivedSymmetricKey(
       using: SHA256.self, salt: Data(), sharedInfo: Data("drashta".utf8), outputByteCount: 32)
   }
 
-  static func seal(_ key: Data) throws -> String {
+  static func seal(_ key: Data, finger: Bool) throws -> String {
     #if CHECK
       let rule: SecAccessControlCreateFlags = [.privateKeyUsage]  // a test has no finger
     #else
-      let rule: SecAccessControlCreateFlags = [.privateKeyUsage, .biometryCurrentSet]
+      let rule: SecAccessControlCreateFlags = finger ? [.privateKeyUsage, .biometryCurrentSet] : [.privateKeyUsage]
     #endif
     let access = SecAccessControlCreateWithFlags(nil, kSecAttrAccessibleWhenUnlockedThisDeviceOnly, rule, nil)!
     let chip = try SecureEnclave.P256.KeyAgreement.PrivateKey(accessControl: access)
@@ -112,7 +119,7 @@ enum Finger {
     return [chip.dataRepresentation, once.publicKey.rawRepresentation, shut.combined!].map { $0.base64EncodedString() }
       .joined(separator: ".")
   }
-  static func open(_ blob: String, _ context: LAContext) throws -> Data {
+  static func open(_ blob: String, _ context: LAContext = LAContext()) throws -> Data {
     let part = blob.split(separator: ".").compactMap { Data(base64Encoded: String($0)) }
     guard part.count == 3 else { throw CocoaError(.coderInvalidValue) }
     let chip = try SecureEnclave.P256.KeyAgreement.PrivateKey(
@@ -220,7 +227,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, WKNavigationDe
           setItem: (k, v) => { items.set(k, String(v)); tell(k, String(v)); },
           removeItem: k => { if (items.delete(k)) tell(k, null); },
         } });
-        window.DRASHTA = { finger: \(Finger.ready), letter: \(NSPrintInfo.shared.paperSize.height < 800) };
+        window.DRASHTA = { chip: \(Chip.ready), finger: \(Chip.finger), letter: \(NSPrintInfo.shared.paperSize.height < 800) };
         window.print = () => mac.postMessage({ what: 'print' });
         document.documentElement.classList.add('mac');
         addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea') && !String(getSelection())) e.preventDefault(); });
@@ -310,11 +317,19 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, WKNavigationDe
       #endif
       reply(true, nil)
     case "seal":
-      guard let key = Data(base64Encoded: text("key") ?? ""), let blob = try? Finger.seal(key) else {
+      guard let key = Data(base64Encoded: text("key") ?? ""), let blob = try? Chip.seal(key, finger: true) else {
         return reply(nil, "no")
       }
       reply(blob, nil)
     case "open": openWithFinger(text("blob") ?? "", reply)
+    case "tie":  // the same for the PIN, without a finger
+      guard let key = Data(base64Encoded: text("key") ?? ""), let blob = try? Chip.seal(key, finger: false) else {
+        return reply(nil, "no")
+      }
+      reply(blob, nil)
+    case "untie":
+      guard let key = try? Chip.open(text("blob") ?? "") else { return reply(nil, "gone") }
+      reply(key.base64EncodedString(), nil)
     case "stop":
       asking?.invalidate()
       reply(true, nil)
@@ -327,7 +342,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, WKNavigationDe
     asking = context
     let use = {
       DispatchQueue.global().async {
-        let key = try? Finger.open(blob, context)
+        let key = try? Chip.open(blob, context)
         DispatchQueue.main.async { key == nil ? reply(nil, "gone") : reply(key!.base64EncodedString(), nil) }
       }
     }

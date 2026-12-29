@@ -25,5 +25,5 @@ The first public version.
 **Keeping it private**
 
 - No account and no connection to the internet
-- A lock with PIN, Touch ID and a paper code
+- A lock with PIN and Touch ID, both tied to the security chip of the Mac, and a paper code for the day you forget or move
 - A copy for each of the last 14 days of use
