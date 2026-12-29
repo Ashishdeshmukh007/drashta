@@ -32,7 +32,7 @@ jobs:
 
   app:
     name: The Mac app
-    runs-on: macos-26
+    runs-on: macos-15-intel # the oldest Mac there is here. The newest ones are on the desks of those who write the app.
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,6 +45,6 @@ jobs:
         run: node --test test/install.test.js
       - name: Make a release, without publishing it
         run: sh mac/release.sh "$RUNNER_TEMP/release"
-      # The fingerprint and the clipboard need a real Mac with somebody in front of it, so those checks stay at home.
+      # What needs a finger or a security chip says NOT CHECKED here.
       - name: Use the app like a person would
-        run: node mac/check/run.mjs flow files taps report tour
+        run: node mac/check/run.mjs
