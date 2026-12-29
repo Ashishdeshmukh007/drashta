@@ -156,6 +156,8 @@ flowchart LR
   P --> H["Screens"]
   P --> D["Printed report"]
   S -. sealed with your PIN .-> K[("One file<br>on your Mac")]
+  K ~~~ room[" "]:::none
+  classDef none fill:none,stroke:none
 ```
 
 The longer story, with the reasons, is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

@@ -91,7 +91,7 @@ function setKind(i, kind) {
     toast(
       `All ${same} payments named ${esc(who)} now count as ${esc(kindNames(x.v)[kind])}.`,
       true,
-      `<button data-lone="${i}|${kind}">Only this one</button>`,
+      `<button data-lone="${i}|${esc(kind)}">Only this one</button>`,
     );
   else loanHint(kind, x.v);
 }

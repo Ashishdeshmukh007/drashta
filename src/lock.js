@@ -70,6 +70,7 @@ async function openPin(slot, pin) {
   return key ? openSlot({ salt: slot.salt, key }, pin, 'pin') : undefined;
 }
 
+// 2^32 is not a multiple of the 26 signs, so 22 of them come up 1 time in 165 million more often. That takes nothing from the 75 bits.
 const newCode = () =>
   [...crypto.getRandomValues(new Uint32Array(16))]
     .map((n, i) => (i && i % 4 === 0 ? '-' : '') + CODE_SIGNS[n % CODE_SIGNS.length])
