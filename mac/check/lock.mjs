@@ -79,12 +79,15 @@ const setPin = async pin => {
 const PIN = '481592';
 if (part === 'a') {
   writeFileSync(c.folder + '/unreadable-1700000000.json', '{"finance-app":"MARKERBANK'); // a damaged file from before the lock
-  // Shown, read and tapped in one go: it leaves by itself after 1.5 seconds, and a slow Mac may answer later than that.
-  const [hello, left] = await c.run(
-    `(()=>{greet();const d=document.getElementById('door'),t=document.getElementById('doortitle').textContent;d.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));return [t,d.classList.contains('leaving')]})()`,
+  // Shown, read and tapped in one go, because it leaves by itself after 1.5 seconds.
+  const [still, hello, left] = await c.run(
+    `(()=>{greet();const d=document.getElementById('door'),t=document.getElementById('doortitle')?.textContent||'';d.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));return [calm.matches,t,d.classList.contains('leaving')]})()`,
   );
-  ok('the greeting is shown', /^Good/.test(hello), hello);
-  ok('and goes away with a tap', left && (await until(`document.getElementById('door').hidden`)));
+  if (still) ok('no greeting, because Reduce Motion is on in System Settings', !hello && !left, hello);
+  else {
+    ok('the greeting is shown', /^Good/.test(hello), hello);
+    ok('and goes away with a tap', left && (await until(`document.getElementById('door').hidden`)));
+  }
   await click('#lock');
   ok('the padlock asks for a PIN', (await title()) === 'Choose a PIN', await note());
   await type('123456');
