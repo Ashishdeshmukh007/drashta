@@ -148,17 +148,7 @@ Something else may suit you better, and that is fine. For budgeting in envelopes
 
 Plain HTML, CSS and JavaScript in [`src/`](src), and one Swift file, [`mac/Drashta.swift`](mac/Drashta.swift), that makes it a Mac app. No framework, no build step, no `node_modules`. Four open-source readers (PDF, Excel, pictures and their English word list) are kept in [`src/vendor/`](src/vendor), so nothing is fetched when you run it.
 
-```mermaid
-flowchart LR
-  F["PDF, Excel, CSV, photo"] --> R["read.js<br>finds the payments,<br>proves the balance"]
-  R --> S["sense.js<br>who, what for,<br>own transfers"]
-  S --> P["plans.js, logic.js<br>budget, loans, savings"]
-  P --> H["Screens"]
-  P --> D["Printed report"]
-  S -. sealed with your PIN .-> K[("One file<br>on your Mac")]
-  K ~~~ room[" "]:::none
-  classDef none fill:none,stroke:none
-```
+<a href="docs/ARCHITECTURE.md"><img src="docs/art/flow.svg" alt="The way of a file: import.js takes it, read.js reads each payment and proves it by the balance, sense.js understands who and what for, plans.js and logic.js plan the budget, loans and savings, and the screens and the printed report show it. All is kept in one file on the Mac, sealed with your PIN"></a>
 
 The longer story, with the reasons, is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
