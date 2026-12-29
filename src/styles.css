@@ -3967,6 +3967,10 @@ i[lang='sa'] {
 .shut .app {
   visibility: hidden;
 }
+/* The page behind the door or the welcome window cannot be seen, so its scroll bar is not shown either. */
+html:has(#door:not([hidden]), #welcome[open]) {
+  overflow: hidden;
+}
 #door {
   position: fixed;
   inset: 0;

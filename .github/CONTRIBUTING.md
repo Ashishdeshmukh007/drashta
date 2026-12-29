@@ -58,7 +58,7 @@ PDF statements work the same way: the app turns the page back into a table first
 
 ## Checking the real app
 
-`npm run check` builds a test copy of the Mac app with its own data folder and uses it like a person would: it drops files, types PINs, taps every chart and prints the report. It takes about five minutes and leaves your own Drashta alone. Run a part of it with a name: `node mac/check/run.mjs lock report`.
+`npm run check` builds a test copy of the Mac app with its own data folder and uses it like a person would: it drops files, types PINs, taps every chart and prints the report. It takes about five minutes and leaves your own Drashta alone. Run a part of it with a name: `node mac/check/run.mjs lock report`. Keep the Mac unlocked meanwhile: behind a locked screen the security chip gives no keys, and the checks of the lock cannot pass.
 
 ## Sending it
 
