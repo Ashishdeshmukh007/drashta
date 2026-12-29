@@ -1,6 +1,6 @@
 // The PDF asked for the very moment the report opens, and what stands on each page: node mac/check/pdf.mjs <how many times>
 import { start, OUT } from './app.mjs';
-import { readdirSync, rmSync, statSync } from 'node:fs';
+import { readdirSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 const wait = ms => new Promise(r => setTimeout(r, ms)),
   c = await start(1280);
@@ -12,7 +12,7 @@ const pdfs = () => readdirSync(c.folder).filter(x => x.endsWith('.pdf'));
 let bad = 0;
 const times = [];
 for (let n = 0; n < +process.argv[2]; n++) {
-  await c.run(`location.hash='#home'`);
+  await c.run(`location.hash='#home',document.getElementById('toast').innerHTML=''`);
   await wait(300);
   const t = Date.now();
   await c.run(
@@ -37,12 +37,7 @@ for (let n = 0; n < +process.argv[2]; n++) {
     console.log('BAD no file after', took, 'ms', await c.run(`document.getElementById('toast').textContent`));
     continue;
   }
-  for (let i = 0, was = -1; i < 100; i++) {
-    const s = statSync(c.folder + '/' + f).size;
-    if (s === was && s > 0) break;
-    was = s;
-    await wait(120);
-  }
+  await c.until(`/Open it/.test(document.getElementById('toast').innerText)`); // the file is complete
   const text = execFileSync(OUT + '/pages', [c.folder + '/' + f, `${OUT}/q`, '', 'text'], {
     encoding: 'utf8',
     maxBuffer: 1e8,

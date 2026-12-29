@@ -13,11 +13,12 @@ const press = sel =>
   c.run(
     `(()=>{const b=document.querySelector(${JSON.stringify(sel)});for(const t of ['pointerdown','mousedown','pointerup','mouseup'])b.dispatchEvent(new (t[0]==='p'?PointerEvent:MouseEvent)(t,{bubbles:true,cancelable:true}));b.click()})()`,
   ); // like a real mouse
+const { until } = c;
 const click = async sel => {
+  await until(`document.querySelector(${JSON.stringify(sel)})`);
   await press(sel);
   await wait(120);
 };
-const { until } = c;
 const calmPad = `document.getElementById('door').hidden || document.getElementById('door').classList.contains('leaving') || !document.querySelector('.pins i.on') && !document.querySelector('#doorstep.wrong')`;
 const type = async pin => {
   await until(calmPad);
@@ -67,8 +68,7 @@ const setPin = async pin => {
   const code = await c.run(`[...document.querySelectorAll('.code b')].map(b=>b.textContent).join('-')`);
   await click('#wrote');
   await click('[data-door=done]');
-  await until(`document.querySelector('[data-door=yes]')`);
-  await click('[data-door=no]');
+  if (await c.run('hasFinger()')) await click('[data-door=no]');
   await until(`document.getElementById('door').hidden`);
   await wait(200);
   return code;

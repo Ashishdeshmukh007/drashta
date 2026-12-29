@@ -892,18 +892,19 @@ function fillPaper() {
     <div class="titleblock"><p>Personal financial report</p><h2 class="forwho" data-none="You and your family">${esc(who || 'You and your family')}</h2><p class="on">${new Date(r.date + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</p>${data.sample ? '<p class="demo2">Example, with a made-up family</p>' : ''}</div>
     <div class="inside"><h3>Inside</h3><ol></ol></div><p class="basis">${r.from ? `Based on ${r.payments.toLocaleString('en-IN')} payments in ${many(r.accounts.length, 'account')}, from ${niceDate(r.from)} to ${niceDate(r.to)}` : 'Based on the numbers you typed in'}<b>Private and confidential</b></p></article></div>`);
   let body = null,
+    tight = '',
     no = 0;
   const open = (c, first) => {
     const sheet =
-      add(`<div class="leaf"><article class="sheet">${first ? `<div class="band">${ART}${onePage ? `<div class="brandline">${logoRow}</div>` : `<b class="chno">${String(no).padStart(2, '0')}</b>`}<div><h2>${c.title}</h2><p>${c.lead}</p></div></div>` : `<div class="run">${logoRow}<span>${c.title}, continued</span></div>`}<div class="body"></div>
+      add(`<div class="leaf"><article class="sheet${tight}">${first ? `<div class="band">${ART}${onePage ? `<div class="brandline">${logoRow}</div>` : `<b class="chno">${String(no).padStart(2, '0')}</b>`}<div><h2>${c.title}</h2><p>${c.lead}</p></div></div>` : `<div class="run">${logoRow}<span>${c.title}, continued</span></div>`}<div class="body"></div>
       <footer>${first && !onePage ? logoRow : ''}<span>Private and confidential. Made for <span class="forwho" data-none="you and your family">${esc(who || 'you and your family')}</span></span>${data.sample ? '<b class="demo2">Example, made-up family</b>' : ''}<span>${niceDate(r.date)}</span><b class="pg"></b></footer></article></div>`);
     body = sheet.querySelector('.body');
     sheet.dataset.part = c.key;
     return sheet;
   };
-  const fits = el => el.offsetTop + el.offsetHeight <= body.clientHeight;
-  list.forEach(c => {
-    no++;
+  const fits = el => el.offsetTop + el.offsetHeight <= body.clientHeight - 8; // never glued to the footer
+  const lay = c => {
+    const before = box.childElementCount;
     c.page = open(c, true);
     c.blocks.filter(Boolean).forEach(html => {
       body.insertAdjacentHTML('beforeend', say(html));
@@ -918,6 +919,22 @@ function fillPaper() {
         body.append(el);
       }
     });
+    return [...box.children].slice(before);
+  };
+  list.forEach(c => {
+    no++;
+    tight = '';
+    let leaves = lay(c);
+    // A last page with only a few lines looks like a mistake. If a little less air saves that page, the chapter gets less air.
+    const end = body.lastElementChild;
+    if (leaves.length < 2 || end.offsetTop + end.offsetHeight > body.clientHeight / 2) return;
+    for (const air of [' tight', '']) {
+      const were = leaves.length;
+      leaves.forEach(l => l.remove());
+      tight = air;
+      leaves = lay(c);
+      if (leaves.length < were) break;
+    }
   });
   const sheets = [...box.querySelectorAll('.sheet')];
   sheets.forEach((s, i) => {

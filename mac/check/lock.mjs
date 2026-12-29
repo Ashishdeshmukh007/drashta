@@ -14,11 +14,14 @@ const press = sel =>
   c.run(
     `(()=>{const b=document.querySelector(${JSON.stringify(sel)});for(const t of ['pointerdown','mousedown','pointerup','mouseup'])b.dispatchEvent(new (t[0]==='p'?PointerEvent:MouseEvent)(t,{bubbles:true,cancelable:true}));b.click()})()`,
   ); // like a real mouse
+const { until } = c;
 const click = async sel => {
+  await until(`document.querySelector(${JSON.stringify(sel)})`);
   await press(sel);
   await wait(120);
 };
-const { until } = c;
+const finger = await c.run('hasFinger()'),
+  noFinger = () => console.log('NOT CHECKED: this Mac has no fingerprint key');
 const calmPad = `document.getElementById('door').hidden || document.getElementById('door').classList.contains('leaving') || !document.querySelector('.pins i.on') && !document.querySelector('#doorstep.wrong')`;
 const type = async pin => {
   await until(calmPad);
@@ -68,8 +71,7 @@ const setPin = async pin => {
   const code = await c.run(`[...document.querySelectorAll('.code b')].map(b=>b.textContent).join('-')`);
   await click('#wrote');
   await click('[data-door=done]');
-  await until(`document.querySelector('[data-door=yes]')`);
-  await click('[data-door=yes]');
+  if (finger) await click('[data-door=yes]');
   await until(`document.getElementById('door').hidden`);
   await wait(200);
   return code;
@@ -78,11 +80,9 @@ const PIN = '481592';
 if (part === 'a') {
   writeFileSync(c.folder + '/unreadable-1700000000.json', '{"finance-app":"MARKERBANK'); // a damaged file from before the lock
   await c.run(`greet()`);
-  await wait(300);
-  ok('the greeting is shown', /^Good/.test(await title()));
+  ok('the greeting is shown', await until(`/^Good/.test(document.getElementById('doortitle')?.textContent)`));
   await press('#door');
-  await wait(900);
-  ok('and goes away with a tap', await c.run(`document.getElementById('door').hidden`));
+  ok('and goes away with a tap', await until(`document.getElementById('door').hidden`, 3000));
   await click('#lock');
   ok('the padlock asks for a PIN', (await title()) === 'Choose a PIN', await note());
   await type('123456');
@@ -105,9 +105,11 @@ if (part === 'a') {
   );
   await click('#wrote');
   await click('[data-door=done]');
-  await until(`document.querySelector('[data-door=yes]')`);
-  ok('offers the fingerprint', /fingerprint/.test(await title()));
-  await click('[data-door=yes]');
+  if (finger) {
+    await until(`document.querySelector('[data-door=yes]')`);
+    ok('offers the fingerprint', /fingerprint/.test(await title()));
+    await click('[data-door=yes]');
+  } else noFinger();
   ok('the door opens again', await until(`document.getElementById('door').hidden`));
   await wait(300);
   ok(
@@ -162,16 +164,15 @@ if (part === 'b') {
   ok('even the right PIN waits', await c.run('locked'));
   await click('[data-door=forgot]');
   ok('forgot the PIN', (await title()) === 'Type your paper code');
-  const say = async t => {
-    await c.run(
-      `(()=>{const i=document.getElementById('papercode');i.value=${JSON.stringify(t)};i.form.requestSubmit()})()`,
-    );
-    await wait(500);
-  };
+  const say = t =>
+    c.run(`(()=>{const i=document.getElementById('papercode');i.value=${JSON.stringify(t)};i.form.requestSubmit()})()`);
   await say('AAAA-BBBB-CCCC-DDDD');
-  ok('a wrong code stays out', /does not fit/.test(await note()));
+  ok('a wrong code stays out', await until(`/does not fit/.test(document.querySelector('.doornote')?.textContent)`));
   await say(code.toLowerCase().replaceAll('-', ' '));
-  ok('the code works in small letters too', (await title()) === 'Choose a PIN');
+  ok(
+    'the code works in small letters too',
+    await until(`document.getElementById('doortitle')?.textContent==='Choose a PIN'`),
+  );
   await type('739164');
   await type('739164');
   await until(`document.getElementById('door').hidden`);
@@ -222,34 +223,8 @@ if (part === 'c') {
   await type('602847');
   await until('!locked');
   ok('a changed PIN works', !(await c.run('locked')) && (await c.run('JSON.stringify(data)')) === before);
-  await again();
-  await click('[data-door=finger]');
-  ok('the fingerprint key opens it', await until('!locked'));
-  ok('numbers the same by fingerprint', (await c.run('JSON.stringify(data)')) === before);
-  await c.run(`location.hash='#add'`);
-  await wait(500);
-  await click('[data-lock=nofinger]');
-  await again();
-  ok('fingerprint can be switched off', !(await c.run(`Boolean(document.querySelector('[data-door=finger]'))`)));
-  await type('602847');
-  await until('!locked');
-  await c.run(`location.hash='#add'`);
-  await wait(500);
-  await click('[data-lock=finger]');
-  await type('602847');
-  await until(`document.getElementById('door').hidden`);
-  ok('and on again', await c.run('Boolean(lockInfo().finger)'));
-  await c.run(`setInfo({...lockInfo(),finger:lockInfo().finger.slice(0,-12)+'AAAAAAAAAAA='})`);
-  await again();
-  await click('[data-door=finger]');
-  await wait(700);
-  ok(
-    'a dead fingerprint key falls back to the PIN',
-    (await c.run('locked')) && !(await c.run('Boolean(lockInfo().finger)')),
-    await note(),
-  );
-  await type('602847');
-  await until('!locked');
+  if (finger) await byFinger();
+  else noFinger();
   await c.run(`location.hash='#add'`);
   await wait(500);
   await click('[data-lock=off]');
@@ -278,6 +253,36 @@ if (part === 'c') {
       !/MARKER/.test(await store()),
   );
 }
+async function byFinger() {
+  await again();
+  await click('[data-door=finger]');
+  ok('the fingerprint key opens it', await until('!locked'));
+  ok('numbers the same by fingerprint', (await c.run('JSON.stringify(data)')) === before);
+  await c.run(`location.hash='#add'`);
+  await wait(500);
+  await click('[data-lock=nofinger]');
+  await again();
+  ok('fingerprint can be switched off', !(await c.run(`Boolean(document.querySelector('[data-door=finger]'))`)));
+  await type('602847');
+  await until('!locked');
+  await c.run(`location.hash='#add'`);
+  await wait(500);
+  await click('[data-lock=finger]');
+  await type('602847');
+  await until(`document.getElementById('door').hidden`);
+  ok('and on again', await c.run('Boolean(lockInfo().finger)'));
+  await c.run(`setInfo({...lockInfo(),finger:lockInfo().finger.slice(0,-12)+'AAAAAAAAAAA='})`);
+  await again();
+  await click('[data-door=finger]');
+  await wait(700);
+  ok(
+    'a dead fingerprint key falls back to the PIN',
+    (await c.run('locked')) && !(await c.run('Boolean(lockInfo().finger)')),
+    await note(),
+  );
+  await type('602847');
+  await until('!locked');
+}
 if (part === 'd') {
   const code = await setPin(PIN),
     slot = async () => Object.keys(await c.run('lockInfo().pin')).join();
@@ -292,7 +297,7 @@ if (part === 'd') {
   // A lock from before the chip was used for the PIN, in the file and in a daily copy.
   for (const [way, open] of [
     ['the PIN', () => type(PIN)],
-    ['the finger', () => click('[data-door=finger]')],
+    ...(finger ? [['the finger', () => click('[data-door=finger]')]] : []),
   ]) {
     const old = c.folder + '/Copies/2026-01-01.json';
     await c.run(

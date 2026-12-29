@@ -21,7 +21,7 @@ const { until } = c,
   sheets = () => c.run(`document.querySelectorAll('.sheet').length`),
   shown = async () => (await c.run(`document.getElementById('pages').innerText`)).replace('₹100 you earn', ''),
   said = re => until(`${re}.test(document.getElementById('toast').innerText)`);
-let whole; // how many pages a full report has: the letters of an older macOS are a little wider
+let whole; // how many pages a full report has. Paper and letters differ a little from Mac to Mac.
 const full = async () => {
   await until(`document.querySelectorAll('.sheet').length>1`);
   await wait(600);
@@ -36,6 +36,8 @@ if (part === 'a') {
   ok('hidden amounts are dots on the sheets', /••••/.test(t) && !/₹\d/.test(t), (t.match(/₹\d.{0,20}/) || [''])[0]);
   await click('[data-act=paper-pdf]');
   ok('the PDF is made', (await until(() => pdfs().length === 1)) && (await said(/Open it/)));
+  await wait(4000);
+  ok('the message stays long enough to press "Open it"', await said(/Open it/));
   let p = text(pdfs()[0]);
   ok('the PDF has the real amounts', real.length > 6 && p.includes(real) && !/••••/.test(p), p.length + ' letters');
   t = await shown();
@@ -43,10 +45,6 @@ if (part === 'a') {
   ok(
     'every page has its number',
     Array.from({ length: whole - 1 }, (_, i) => `Page ${i + 2} of ${whole}`).every(x => p.includes(x)),
-  );
-  ok(
-    'the message stays long enough to press "Open it"',
-    (await wait(3500), /Open it/.test(await c.run(`document.getElementById('toast').innerText`))),
   );
   pdfs().forEach(f => rmSync(c.folder + '/' + f));
   await click('[data-act=paper-print]');
@@ -85,6 +83,17 @@ if (part === 'a') {
 } else {
   await c.run(`location.hash='#report'`);
   await full();
+  const other = `DRASHTA.letter=!DRASHTA.letter,fillPaper()`; // A4, or the shorter American paper
+  await c.run(other);
+  const least = await c.run(
+    `(()=>{const last={};document.querySelectorAll('.sheet[data-part]').forEach(s=>last[s.dataset.part]=s.querySelector('.body'));return Math.min(...Object.values(last).map(b=>(b.lastElementChild.offsetTop+b.lastElementChild.offsetHeight)/b.clientHeight))})()`,
+  );
+  ok(
+    'on the other paper no chapter ends with an almost empty page',
+    least > 0.33 && Math.abs((await sheets()) - 16) < 2,
+    least,
+  );
+  await c.run(other);
   await click('[data-chapter=where]');
   await wait(300);
   ok(

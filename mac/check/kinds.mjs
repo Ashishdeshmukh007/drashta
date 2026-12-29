@@ -48,10 +48,9 @@ const before = await c.run(
   `JSON.stringify([Math.round(pic.months['2026-11'].in), Math.round(data.incomes.reduce((s,i)=>s+i.amount,0))])`,
 );
 await c.run(`[...document.querySelectorAll('.quiz [data-answer]')].find(x=>x.dataset.answer==='emi').click()`);
-await wait(300);
 ok(
   'says a loan is not income',
-  /not income/.test(await c.run(`document.getElementById('toast').innerText`)),
+  await until(`/not income/.test(document.getElementById('toast').innerText)`),
   await c.run(`document.getElementById('toast').innerText.replace(/\\n/g,' ')`),
 );
 await wait(400);

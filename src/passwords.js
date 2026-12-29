@@ -19,6 +19,152 @@ const openExcel = (() => {
   const unknownLock = () => new Error('unknown encryption');
   const view = bytes => new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
 
+  // The stirring: hash = H(number, hash), again and again. The web's own hash answers through a queue. 100,000 times that is 5 seconds on
+  // a new Mac and 40 on an old one, so the two usual hashes are worked out right here, by their standard (FIPS 180-4).
+  const swap = n => (n << 24) | ((n << 8) & 0xff0000) | ((n >>> 8) & 0xff00) | (n >>> 24);
+  const w = new Int32Array(160);
+  function sha1(s, n) {
+    w[0] = swap(n);
+    w.set(s, 1);
+    w[6] = 1 << 31;
+    w.fill(0, 7, 15);
+    w[15] = 24 * 8;
+    for (let t = 16; t < 80; t++) {
+      const x = w[t - 3] ^ w[t - 8] ^ w[t - 14] ^ w[t - 16];
+      w[t] = (x << 1) | (x >>> 31);
+    }
+    const from = [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476, 0xc3d2e1f0];
+    let [a, b, c, d, e] = from;
+    for (let t = 0; t < 80; t++) {
+      const mix =
+          t < 20
+            ? ((b & c) | (~b & d)) + 0x5a827999
+            : t < 40
+              ? (b ^ c ^ d) + 0x6ed9eba1
+              : t < 60
+                ? ((b & c) | (b & d) | (c & d)) + 0x8f1bbcdc
+                : (b ^ c ^ d) + 0xca62c1d6,
+        x = (((a << 5) | (a >>> 27)) + mix + e + w[t]) | 0;
+      e = d;
+      d = c;
+      c = (b << 30) | (b >>> 2);
+      b = a;
+      a = x;
+    }
+    [a, b, c, d, e].forEach((x, i) => {
+      s[i] = x + from[i];
+    });
+  }
+  // SHA-512 counts in 64 bits. Here every number is two halves, the high one first.
+  const over = low => Math.floor(low / 2 ** 32);
+  // Its constants are the binary places of the roots of the first primes.
+  const places = (count, root) => {
+    const primes = [],
+      all = [];
+    for (let n = 2; primes.length < count; n++) if (primes.every(p => n % p)) primes.push(n);
+    for (const p of primes) {
+      let x = 1n << 70n; // Newton's way to the whole root, from above
+      for (let y = x - 1n; y < x; y = ((root - 1n) * x + (BigInt(p) << (64n * root)) / x ** (root - 1n)) / root) x = y;
+      all.push(Number((x >> 32n) & 0xffffffffn), Number(x & 0xffffffffn));
+    }
+    return Int32Array.from(all);
+  };
+  const FROM = places(8, 2n),
+    K = places(80, 3n);
+  function sha512(s, n) {
+    w[0] = swap(n);
+    w.set(s, 1);
+    w[17] = 1 << 31;
+    w.fill(0, 18, 31);
+    w[31] = 68 * 8;
+    for (let t = 32; t < 160; t += 2) {
+      const xh = w[t - 30],
+        xl = w[t - 29],
+        yh = w[t - 4],
+        yl = w[t - 3],
+        low =
+          ((((xl >>> 1) | (xh << 31)) ^ ((xl >>> 8) | (xh << 24)) ^ ((xl >>> 7) | (xh << 25))) >>> 0) +
+          ((((yl >>> 19) | (yh << 13)) ^ ((yh >>> 29) | (yl << 3)) ^ ((yl >>> 6) | (yh << 26))) >>> 0) +
+          (w[t - 13] >>> 0) +
+          (w[t - 31] >>> 0);
+      w[t + 1] = low;
+      w[t] =
+        (((xh >>> 1) | (xl << 31)) ^ ((xh >>> 8) | (xl << 24)) ^ (xh >>> 7)) +
+        (((yh >>> 19) | (yl << 13)) ^ ((yl >>> 29) | (yh << 3)) ^ (yh >>> 6)) +
+        w[t - 14] +
+        w[t - 32] +
+        over(low);
+    }
+    let [ah, al, bh, bl, ch, cl, dh, dl, eh, el, fh, fl, gh, gl, hh, hl] = FROM;
+    for (let t = 0; t < 160; t += 2) {
+      const one =
+          ((((el >>> 14) | (eh << 18)) ^ ((el >>> 18) | (eh << 14)) ^ ((eh >>> 9) | (el << 23))) >>> 0) +
+          (((el & fl) ^ (~el & gl)) >>> 0) +
+          (hl >>> 0) +
+          (K[t + 1] >>> 0) +
+          (w[t + 1] >>> 0),
+        oneHigh =
+          ((((eh >>> 14) | (el << 18)) ^ ((eh >>> 18) | (el << 14)) ^ ((el >>> 9) | (eh << 23))) +
+            ((eh & fh) ^ (~eh & gh)) +
+            hh +
+            K[t] +
+            w[t] +
+            over(one)) |
+          0,
+        two =
+          ((((al >>> 28) | (ah << 4)) ^ ((ah >>> 2) | (al << 30)) ^ ((ah >>> 7) | (al << 25))) >>> 0) +
+          (((al & bl) ^ (al & cl) ^ (bl & cl)) >>> 0),
+        twoHigh =
+          ((((ah >>> 28) | (al << 4)) ^ ((al >>> 2) | (ah << 30)) ^ ((al >>> 7) | (ah << 25))) +
+            ((ah & bh) ^ (ah & ch) ^ (bh & ch)) +
+            over(two)) |
+          0,
+        e = (dl >>> 0) + (one >>> 0),
+        a = (one >>> 0) + (two >>> 0);
+      hh = gh;
+      hl = gl;
+      gh = fh;
+      gl = fl;
+      fh = eh;
+      fl = el;
+      eh = (dh + oneHigh + over(e)) | 0;
+      el = e | 0;
+      dh = ch;
+      dl = cl;
+      ch = bh;
+      cl = bl;
+      bh = ah;
+      bl = al;
+      ah = (oneHigh + twoHigh + over(a)) | 0;
+      al = a | 0;
+    }
+    [ah, al, bh, bl, ch, cl, dh, dl, eh, el, fh, fl, gh, gl, hh, hl].forEach((x, i, all) => {
+      if (i % 2) return;
+      const low = (all[i + 1] >>> 0) + (FROM[i + 1] >>> 0);
+      s[i] = x + FROM[i] + over(low);
+      s[i + 1] = low;
+    });
+  }
+  async function stir(name, h, times) {
+    if (!(times <= 1e7)) throw unknownLock(); // more is not allowed, and would never end
+    const turn = { 'SHA-1': sha1, 'SHA-512': sha512 }[name];
+    if (!turn) {
+      for (let i = 0; i < times; i++) h = await digest(name, le32(i), h);
+      return h;
+    }
+    const s = new Int32Array(h.length / 4),
+      out = new Uint8Array(h.length);
+    s.forEach((_, i) => {
+      s[i] = view(h).getInt32(i * 4);
+    });
+    for (let i = 0; i < times; i++) {
+      if (i % 20000 === 19999) await new Promise(r => setTimeout(r)); // the screen stays alive
+      turn(s, i);
+    }
+    s.forEach((x, i) => view(out).setInt32(i * 4, x));
+    return out;
+  }
+
   // The web's AES expects padding at the end, which these files do not have. One more block, made with the same key, supplies it.
   const aes = bytes => crypto.subtle.importKey('raw', bytes, 'AES-CBC', false, ['encrypt', 'decrypt']);
   async function cbc(key, iv, data) {
@@ -62,8 +208,7 @@ const openExcel = (() => {
       return out;
     };
     const salt = from64(lock.saltValue);
-    let h = await digest(hash, salt, wide(password));
-    for (let i = 0; i < +lock.spinCount; i++) h = await digest(hash, le32(i), h);
+    const h = await stir(hash, await digest(hash, salt, wide(password)), +lock.spinCount);
     const open = async (purpose, value) =>
       cbc(
         await aes(fit(await digest(hash, h, Uint8Array.from(purpose)), lock.keyBits / 8)),
@@ -92,9 +237,8 @@ const openExcel = (() => {
       at = 12 + v.getUint32(8, true),
       bits = v.getUint32(28, true) || 128;
     if (![0x660e, 0x660f, 0x6610].includes(v.getUint32(20, true))) throw unknownLock();
-    let h = await digest('SHA-1', info.subarray(at + 4, at + 20), wide(password));
-    for (let i = 0; i < 50000; i++) h = await digest('SHA-1', le32(i), h);
-    h = await digest('SHA-1', h, le32(0));
+    const start = await digest('SHA-1', info.subarray(at + 4, at + 20), wide(password)),
+      h = await digest('SHA-1', await stir('SHA-1', start, 50000), le32(0));
     const mix = n => {
       const block = new Uint8Array(64).fill(n);
       h.forEach((b, i) => {
@@ -201,7 +345,7 @@ const openExcel = (() => {
     return out;
   }
 
-  return async (bytes, password) => {
+  const open = async (bytes, password) => {
     const box = XLSX.CFB.read(bytes, { type: 'array' }),
       piece = name => {
         const p = XLSX.CFB.find(box, name);
@@ -221,6 +365,7 @@ const openExcel = (() => {
     XLSX.CFB.find(box, name).content = plain;
     return new Uint8Array(XLSX.CFB.write(box, { type: 'array' }));
   };
+  return Object.assign(open, { stir }); // stir only for the tests
 })();
 
 if (typeof module !== 'undefined') module.exports = { openExcel };

@@ -4613,6 +4613,10 @@ select {
 .body > * {
   flex: none;
 }
+.tight .body {
+  gap: 15px;
+  padding-top: 17px;
+}
 .sheet footer {
   flex: none;
   display: flex;
@@ -4663,6 +4667,10 @@ select {
   text-align: right;
   vertical-align: baseline;
   white-space: nowrap;
+}
+.tight th,
+.tight td {
+  padding-block: 4.4px;
 }
 .sheet th:first-child,
 .sheet td:first-child {
