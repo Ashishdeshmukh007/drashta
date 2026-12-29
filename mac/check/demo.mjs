@@ -19,16 +19,9 @@ process.on('exit', () => folders.forEach(f => rmSync(f, { recursive: true, force
 const PIN = '481592',
   demo = JSON.stringify({ ...JSON.parse(FAMILY), currency: 'EUR' }),
   HOME = PROJECT + '/samples/3 SBI home account.csv';
-const until = async (c, js, ms = 9000) => {
-    for (let i = 0; i < ms / 60; i++) {
-      if (await c.run(js)) return true;
-      await wait(60);
-    }
-    return false;
-  },
-  open = c => until(c, `!locked && document.getElementById('door').hidden`);
+const open = c => c.until(`!locked && document.getElementById('door').hidden`);
 const unlock = async c => {
-  await until(c, 'locked');
+  await c.until('locked');
   await wait(500);
   for (const n of PIN) await c.ask('key', { sign: n, code: 0 });
   return open(c);
@@ -81,7 +74,7 @@ await Promise.all([
     // saved without a PIN
     const c = await start(1280, 0, { folder: place({ 'finance-app': demo }), empty: true });
     await open(c);
-    ok('it says so once', await until(c, SAYS));
+    ok('it says so once', await c.until(SAYS));
     ok('saved family, no PIN: gone', (await held(c)) === NOTHING, await held(c));
     ok('the chosen currency stays', (await c.run('coin.code')) === 'EUR');
     ok('gone from the disk too', !/Orion/i.test(disk(c.folder)));
@@ -89,7 +82,7 @@ await Promise.all([
     const copy = c.folder + '/backup.json';
     writeFileSync(copy, demo);
     await c.files([copy]);
-    await until(c, `jobs.length===1 && !busy`);
+    await c.until(`jobs.length===1 && !busy`);
     ok(
       'a backup of the family is not taken back',
       (await c.run('jobs[0].state')) === 'backup-bad' && (await held(c)) === NOTHING,
@@ -110,20 +103,20 @@ await Promise.all([
     ok('and sealed it', !/Orion/i.test(disk(folder)) && before > 40000, `${before} signs`);
     const c = await start(1280, 0, { folder, empty: true });
     ok('behind a PIN: the PIN still opens it', await unlock(c));
-    ok('and it says so', await until(c, SAYS));
+    ok('and it says so', await c.until(SAYS));
     ok('the family is gone', (await held(c)) === NOTHING, await held(c));
     ok('the lock is still on', await c.run('Boolean(vault)'));
     await wait(400);
     ok('gone from the disk too', disk(folder).length < 5000, `${disk(folder).length} signs`);
     await clean(c, 'with a PIN');
     await c.files([HOME]);
-    await until(c, `data.tx.length>20 && !busy`);
+    await c.until(`data.tx.length>20 && !busy`);
     await c.run('openSearch()');
     await c.run('undo()');
     ok('undo with the search open: the search closes', await c.run('!panel.open && !pic'));
     await c.run('openSearch()');
     await c.files([HOME]);
-    await until(c, `data.tx.length>20 && !busy`);
+    await c.until(`data.tx.length>20 && !busy`);
     ok('a dropped file closes the panel too', !(await c.run('panel.open')));
     const mine = await c.run('JSON.stringify(data)');
     await wait(400);
@@ -137,7 +130,7 @@ await Promise.all([
       old = await start(1280, 0, { folder });
     await open(old);
     await old.files([HOME]);
-    await until(old, `!data.sample && data.tx.length>20 && !busy`);
+    await old.until(`!data.sample && data.tx.length>20 && !busy`);
     await lock(old);
     await wait(500);
     const mine = await old.run('JSON.stringify(data)');

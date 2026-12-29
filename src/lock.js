@@ -56,6 +56,20 @@ async function slotFor(secret, raw, name) {
 }
 const openSlot = async (slot, secret, name) => unseal(await secretKey(secret, slot.salt), slot.key, name);
 
+// A PIN has only a million possibilities. On a Mac with a security chip its slot is therefore wrapped by that chip as well,
+// so nobody can copy the file and try them all on another computer. The paper code is too long for that and works on every Mac.
+const untie = async slot => (slot.chip ? askMac('untie', { blob: slot.chip }).catch(() => '') : slot.key);
+async function tied(slot) {
+  const chip = slot.key && globalThis.DRASHTA?.chip ? await askMac('tie', { key: slot.key }).catch(() => '') : '';
+  return chip && (await untie({ chip })) === slot.key ? { salt: slot.salt, chip } : slot; // trusted only when it gives the same back
+}
+const pinSlot = async (pin, raw) => tied(await slotFor(pin, raw, 'pin'));
+// null: a wrong PIN. undefined: the chip refuses, because the PIN was set on another Mac.
+async function openPin(slot, pin) {
+  const key = await untie(slot);
+  return key ? openSlot({ salt: slot.salt, key }, pin, 'pin') : undefined;
+}
+
 const newCode = () =>
   [...crypto.getRandomValues(new Uint32Array(16))]
     .map((n, i) => (i && i % 4 === 0 ? '-' : '') + CODE_SIGNS[n % CODE_SIGNS.length])
@@ -358,11 +372,13 @@ async function askForKey(title, note, back = '') {
       guard: true,
       links: [...(back ? [['back', back]] : []), ['forgot', 'Forgot the PIN?']],
       check: async typed => {
-        raw = await openSlot(info.pin, typed, 'pin');
+        raw = await openPin(info.pin, typed);
         if (raw) {
           localStorage.removeItem(TRIES_KEY);
           return '';
         }
+        if (raw === undefined)
+          return 'This PIN was set on another Mac. Tap “Forgot the PIN?” and type your paper code.';
         const n = tries().n + 1;
         try {
           localStorage.setItem(TRIES_KEY, JSON.stringify({ n, until: Date.now() + waitAfter(n) }));
@@ -399,7 +415,9 @@ async function askForKey(title, note, back = '') {
         return { raw: code, byCode: true };
       }
       if (code === 'erase') {
-        [KEY, DRAFT_KEY, KEY + '-unreadable', LOCK_KEY, TRIES_KEY].forEach(k => localStorage.removeItem(k));
+        [KEY, DRAFT_KEY, KEY + '-unreadable', COLUMNS_KEY, LOCK_KEY, TRIES_KEY].forEach(k =>
+          localStorage.removeItem(k),
+        );
         freshCopies();
         location.reload();
         return new Promise(() => {});
@@ -432,7 +450,7 @@ async function choosePin(stop = 'Not now') {
 function showCode(code) {
   return new Promise(done => {
     const step =
-      showDoor(`<h2 id="doortitle">Write this on paper</h2><p class="doornote">If you ever forget the PIN, this code is the only other way in. Keep it with your important papers, not on this Mac.</p>
+      showDoor(`<h2 id="doortitle">Write this on paper</h2><p class="doornote">If you forget the PIN${inMac() ? ' or move to another Mac' : ''}, this code is the only way in. Keep it with your important papers, not on ${HERE}.</p>
       <div class="code">${code
         .split('-')
         .map((part, i) => `<b style="--i:${i}">${part}</b>`)
@@ -471,7 +489,7 @@ async function setUpLock() {
     code = newCode();
   await showCode(code);
   const info = {
-    pin: await slotFor(pin, raw, 'pin'),
+    pin: await pinSlot(pin, raw),
     code: await slotFor(plainCode(code), raw, 'code'),
     finger: hasFinger() && (await askFinger()) ? await fingerFor(raw) : '',
     after: 5,
@@ -526,7 +544,7 @@ async function changeLock(what) {
   } else if (what === 'finger') setInfo({ ...info, finger: await fingerFor(got.raw) });
   else {
     const pin = await choosePin('Keep the old one');
-    if (pin) setInfo({ ...info, pin: await slotFor(pin, got.raw, 'pin') });
+    if (pin) setInfo({ ...info, pin: await pinSlot(pin, got.raw) });
     else if (!got.byCode) return hideDoor();
   }
   freshCopies();
@@ -555,7 +573,12 @@ async function openDoor() {
   const finger = lockInfo().finger && hasFinger(),
     got = await askForKey(greeting(), finger ? 'Touch the fingerprint key, or type your PIN.' : 'Type your PIN.');
   vault = await aesKey(got.raw);
-  if (got.byCode) setInfo({ ...lockInfo(), pin: await slotFor(await choosePin(''), got.raw, 'pin') });
+  const old = lockInfo().pin,
+    pin = got.byCode ? await pinSlot(await choosePin(''), got.raw) : await tied(old); // a lock from before the chip was used
+  if (pin !== old) {
+    setInfo({ ...lockInfo(), pin });
+    freshCopies();
+  }
   const text = covered ? null : await kept(KEY),
     half = covered ? null : await kept(DRAFT_KEY);
   locked = false;
@@ -573,6 +596,8 @@ async function openDoor() {
   hideDoor();
   shownPage = null;
   render();
+  if (pin.chip && !old.chip)
+    toast('Your PIN now works only on this Mac. On another one, your paper code opens the app.');
   takeFromMac([]);
 }
 async function lockNow() {
@@ -654,6 +679,9 @@ if (typeof module !== 'undefined')
     unseal,
     slotFor,
     openSlot,
+    tied,
+    pinSlot,
+    openPin,
     newCode,
     plainCode,
     weakPin,

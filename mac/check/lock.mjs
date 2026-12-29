@@ -1,6 +1,6 @@
-// The lock, used like a person would: node mac/check/lock.mjs a|b|c
+// The lock, used like a person would: node mac/check/lock.mjs a|b|c|d
 import { start, FAMILY, url, wait } from './app.mjs';
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 const part = process.argv[2],
   c = await start(1280, 0, { empty: true });
 let bad = 0;
@@ -18,13 +18,7 @@ const click = async sel => {
   await press(sel);
   await wait(120);
 };
-const until = async (js, ms = 4000) => {
-  for (let i = 0; i < ms / 60; i++) {
-    if (await c.run(js)) return true;
-    await wait(60);
-  }
-  return false;
-};
+const { until } = c;
 const calmPad = `document.getElementById('door').hidden || document.getElementById('door').classList.contains('leaving') || !document.querySelector('.pins i.on') && !document.querySelector('#doorstep.wrong')`;
 const type = async pin => {
   await until(calmPad);
@@ -82,6 +76,7 @@ const setPin = async pin => {
 };
 const PIN = '481592';
 if (part === 'a') {
+  writeFileSync(c.folder + '/unreadable-1700000000.json', '{"finance-app":"MARKERBANK'); // a damaged file from before the lock
   await c.run(`greet()`);
   await wait(300);
   ok('the greeting is shown', /^Good/.test(await title()));
@@ -153,7 +148,9 @@ if (part === 'a') {
   ok('wrong tries are forgotten', !(await c.run(`localStorage.getItem('finance-app-tries')`)));
 }
 if (part === 'b') {
-  const code = await setPin(PIN);
+  const code = await setPin(PIN),
+    old = c.folder + '/Copies/2026-01-01.json';
+  copyFileSync(c.folder + '/data.json', old);
   await again();
   for (let i = 0; i < 5; i++) await type('90210' + i);
   await wait(300);
@@ -179,6 +176,7 @@ if (part === 'b') {
   await type('739164');
   await until(`document.getElementById('door').hidden`);
   ok('open again, numbers the same', (await c.run('JSON.stringify(data)')) === before);
+  ok('no copy is left that opens with the forgotten PIN', !existsSync(old));
   await again();
   await type(PIN);
   ok('the old PIN is dead', await c.run('locked'));
@@ -279,6 +277,62 @@ if (part === 'c') {
       (await c.run('data.tx.length+data.incomes.length+data.assets.length')) === 0 &&
       !/MARKER/.test(await store()),
   );
+}
+if (part === 'd') {
+  const code = await setPin(PIN),
+    slot = async () => Object.keys(await c.run('lockInfo().pin')).join();
+  if (!(await c.run('DRASHTA.chip'))) {
+    console.log('NOT CHECKED: this Mac has no security chip');
+    process.exit(0);
+  }
+  ok('the PIN is tied to the security chip', (await slot()) === 'salt,chip', await slot());
+  await again();
+  await type(PIN);
+  ok('and opens the app', await until('!locked'));
+  // A lock from before the chip was used for the PIN, in the file and in a daily copy.
+  for (const [way, open] of [
+    ['the PIN', () => type(PIN)],
+    ['the finger', () => click('[data-door=finger]')],
+  ]) {
+    const old = c.folder + '/Copies/2026-01-01.json';
+    await c.run(
+      `openPin(lockInfo().pin,'${PIN}').then(raw=>slotFor('${PIN}',raw,'pin')).then(pin=>setInfo({...lockInfo(),pin}))`,
+    );
+    await wait(300);
+    copyFileSync(c.folder + '/data.json', old);
+    ok(
+      '(an older lock is in place)',
+      (await slot()) === 'salt,key' && /"finance-app-lock"/.test(readFileSync(old, 'utf8')),
+    );
+    await again();
+    await open();
+    ok(way + ' opens an older lock', await until('!locked'));
+    ok('from then on it is tied too', (await slot()) === 'salt,chip', await slot());
+    ok('and that is said', await until(`/only on this Mac/.test(document.getElementById('toast').innerText)`));
+    ok('no copy is left that the PIN alone opens', await until(() => !existsSync(old)));
+  }
+  await again();
+  await type(PIN);
+  ok('it opens again, numbers the same', (await until('!locked')) && (await c.run('JSON.stringify(data)')) === before);
+  // The file on another Mac: that chip has never seen the key.
+  await c.run(`setInfo({...lockInfo(),pin:{...lockInfo().pin,chip:'AAAA'+lockInfo().pin.chip.slice(4)}})`);
+  await again();
+  await type(PIN);
+  ok(
+    'on another Mac the PIN does not open it',
+    (await c.run('locked')) && /another Mac/.test(await note()),
+    await note(),
+  );
+  ok('and that is no wrong try', !(await c.run(`localStorage.getItem('finance-app-tries')`)));
+  await click('[data-door=forgot]');
+  await c.run(`(()=>{const i=document.getElementById('papercode');i.value='${code}';i.form.requestSubmit()})()`);
+  await until(`document.getElementById('doortitle')?.textContent==='Choose a PIN'`);
+  await type('739164');
+  await type('739164');
+  ok('the paper code does', (await until('!locked')) && (await c.run('JSON.stringify(data)')) === before);
+  await again();
+  await type('739164');
+  ok('and the new PIN works there', await until('!locked'));
 }
 ok('no errors', !c.errors.length, JSON.stringify(c.errors.slice(0, 3)));
 console.log(part, 'bad', bad, '| web requests', c.requests.filter(r => /^http/.test(r)).length);

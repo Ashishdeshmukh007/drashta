@@ -50,7 +50,7 @@ for (let n = 0; n < +process.argv[2]; n++) {
     .split('--- ')
     .slice(1)
     .map(p => p.length);
-  if (text.length !== 16 || Math.min(...text) < 400) {
+  if (text.length !== (await c.run(`document.querySelectorAll('.sheet').length`)) || Math.min(...text) < 400) {
     bad++;
     console.log('BAD thin', JSON.stringify(text));
   }

@@ -17,13 +17,7 @@ const click = async sel => {
   await press(sel);
   await wait(120);
 };
-const until = async (js, ms = 4000) => {
-  for (let i = 0; i < ms / 60; i++) {
-    if (await c.run(js)) return true;
-    await wait(60);
-  }
-  return false;
-};
+const { until } = c;
 const calmPad = `document.getElementById('door').hidden || document.getElementById('door').classList.contains('leaving') || !document.querySelector('.pins i.on') && !document.querySelector('#doorstep.wrong')`;
 const type = async pin => {
   await until(calmPad);

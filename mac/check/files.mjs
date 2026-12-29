@@ -18,20 +18,15 @@ writeFileSync(
   JSON.stringify({ 'finance-app-seen': 'yes', 'finance-app-sound': 'off', 'finance-app-theme': 'dark' }),
 );
 const c = await start(1280, 0, { folder, empty: true });
-const until = async (js, ms = 30000) => {
-  for (let i = 0; i < ms / 80; i++) {
-    if (await c.run(js)) return true;
-    await wait(80);
-  }
-  return false;
-};
+const { until } = c;
 await until(`document.getElementById('door').hidden`);
 const type = async text => {
     for (const s of text) await c.ask('key', { sign: s, code: 0 });
   },
   enter = () => c.ask('key', { sign: '\r', code: 36 }),
   states = () => c.run(`jobs.map(j=>j.state).join()`),
-  idle = `!busy && jobs.length>0`;
+  idle = `!busy && jobs.length>0`,
+  REFUSED = `${idle} && /That password did not open it/.test(document.querySelector('.jobs').innerText)`;
 const all = readdirSync(P),
   pdf = [all.find(f => /^1 /.test(f)), all.find(f => /^6 /.test(f))].map(f => P + f),
   locked = readdirSync(P + 'locked').map(f => P + 'locked/' + f),
@@ -59,13 +54,7 @@ if (part === 'pdf') {
   await c.picture(`${S}/pw-1.png`);
   await type('demo12');
   await enter();
-  await wait(300);
-  await until(idle);
-  ok(
-    'a wrong password is said, nothing is added',
-    /That password did not open it/.test(await c.run(`document.querySelector('.jobs').innerText`)) &&
-      (await c.run('data.tx.length')) === 0,
-  );
+  ok('a wrong password is said, nothing is added', (await until(REFUSED)) && (await c.run('data.tx.length')) === 0);
   await type('demo');
   const place = () =>
     c.run(
@@ -79,17 +68,14 @@ if (part === 'pdf') {
     p = q;
   }
   await c.ask('click', p);
-  await wait(200);
   ok(
     'the eye button shows the letters',
-    await c.run(`document.activeElement.type==='text' && document.activeElement.value==='demo'`),
+    await until(`document.activeElement.type==='text' && document.activeElement.value==='demo'`),
   );
   await type('123');
   await c.picture(`${S}/pw-2.png`);
   await enter();
-  await wait(400);
-  await until(idle);
-  ok('one password opens both', (await states()) === 'ok,funds', await states());
+  ok('one password opens both', await until(`${idle} && jobs.map(j=>j.state).join()==='ok,funds'`), await states());
   ok(
     'payments and funds are in',
     (await c.run('data.tx.length')) > 50 && (await c.run('data.funds.length')) > 2 && !(await c.run('data.sample')),
@@ -114,17 +100,14 @@ if (part === 'excel') {
     ok(name + ': asks for the password', (await states()) === 'password');
     await type('wrong');
     await enter();
-    await wait(300);
-    await until(idle);
-    ok(name + ': wrong password stays out', (await states()) === 'password' && (await c.run('data.tx.length')) === 0);
+    ok(name + ': wrong password stays out', (await until(REFUSED)) && (await c.run('data.tx.length')) === 0);
     const t = Date.now();
     await type('demo123');
     await enter();
-    await wait(200);
-    await until(idle);
     ok(
       name + ': opens and imports',
-      (await states()) === 'ok' && (await c.run(`JSON.stringify(data.tx.map(x=>[x.d,x.v,x.t]))`)) === want,
+      (await until(`${idle} && jobs[0].state==='ok'`)) &&
+        (await c.run(`JSON.stringify(data.tx.map(x=>[x.d,x.v,x.t]))`)) === want,
       `${await c.run('data.tx.length')} payments, the same as from the open file, in ${((Date.now() - t) / 1000).toFixed(1)} s`,
     );
   }
@@ -148,9 +131,11 @@ if (part === 'mix') {
   const later = await c.run(`document.activeElement.value`);
   ok('typing goes on while another file is read', later === 'demo123', `at once ${first}, a moment later ${later}`);
   await enter();
-  await wait(300);
-  await until(idle, 40000);
-  ok('one password opened every file', !/password|locked|unknown|reading/.test(await states()), await states());
+  ok(
+    'one password opened every file',
+    await until(`${idle} && !/password|locked|unknown|reading/.test(jobs.map(j=>j.state).join())`, 40000),
+    await states(),
+  );
 }
 const disk = readdirSync(folder)
   .filter(f => f.endsWith('.json'))

@@ -11,13 +11,7 @@ const c = await start(1280, 0, { empty: true });
 await c.run(`localStorage.setItem('finance-app-seen','yes'),localStorage.setItem('finance-app-sound','off')`);
 await c.send('Page.reload');
 await wait(700);
-const until = async (js, ms = 9000) => {
-  for (let i = 0; i < ms / 60; i++) {
-    if (await c.run(js)) return true;
-    await wait(60);
-  }
-  return false;
-};
+const { until } = c;
 ok(
   'the window takes a dragged file',
   (await c.ask('drop', {

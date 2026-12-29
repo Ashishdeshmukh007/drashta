@@ -16,32 +16,33 @@ await wait(700);
 const pdfs = () => readdirSync(c.folder).filter(x => x.endsWith('.pdf')),
   text = f =>
     execFileSync(OUT + '/pages', [c.folder + '/' + f, OUT + '/zz', '', 'text'], { encoding: 'utf8', maxBuffer: 1e8 });
-const until = async (js, ms = 40000) => {
-  for (let i = 0; i < ms / 80; i++) {
-    if (await (typeof js === 'function' ? js() : c.run(js))) return true;
-    await wait(80);
-  }
-  return false;
-};
-const click = s => c.run(`document.querySelector(${JSON.stringify(s)}).click()`),
+const { until } = c,
+  click = s => c.run(`document.querySelector(${JSON.stringify(s)}).click()`),
   sheets = () => c.run(`document.querySelectorAll('.sheet').length`),
-  shown = async () => (await c.run(`document.getElementById('pages').innerText`)).replace('₹100 you earn', '');
+  shown = async () => (await c.run(`document.getElementById('pages').innerText`)).replace('₹100 you earn', ''),
+  said = re => until(`${re}.test(document.getElementById('toast').innerText)`);
+let whole; // how many pages a full report has: the letters of an older macOS are a little wider
+const full = async () => {
+  await until(`document.querySelectorAll('.sheet').length>1`);
+  await wait(600);
+  whole = await sheets();
+  ok('16 pages, one more or less', Math.abs(whole - 16) < 2, whole);
+};
 if (part === 'a') {
   const real = await c.run('cash(worth().net)'); // what the family is worth, before it is hidden
   await c.run(`hideAmounts(true),location.hash='#report'`);
-  await wait(900);
+  await full();
   let t = await shown();
   ok('hidden amounts are dots on the sheets', /••••/.test(t) && !/₹\d/.test(t), (t.match(/₹\d.{0,20}/) || [''])[0]);
   await click('[data-act=paper-pdf]');
-  ok('the PDF is made', await until(() => pdfs().length === 1));
-  await wait(900);
+  ok('the PDF is made', (await until(() => pdfs().length === 1)) && (await said(/Open it/)));
   let p = text(pdfs()[0]);
   ok('the PDF has the real amounts', real.length > 6 && p.includes(real) && !/••••/.test(p), p.length + ' letters');
   t = await shown();
   ok('and the screen is dots again', /••••/.test(t) && !/₹\d/.test(t));
   ok(
     'every page has its number',
-    Array.from({ length: 15 }, (_, i) => `Page ${i + 2} of 16`).every(x => p.includes(x)),
+    Array.from({ length: whole - 1 }, (_, i) => `Page ${i + 2} of ${whole}`).every(x => p.includes(x)),
   );
   ok(
     'the message stays long enough to press "Open it"',
@@ -57,20 +58,16 @@ if (part === 'a') {
   ok('on paper the real amounts', real.length > 6 && p.includes(real) && !/••••/.test(p));
   t = await shown();
   ok('on the screen dots again', /••••/.test(t) && !/₹\d/.test(t));
-  const n = (p.match(/pages (\d+)/) || [])[1];
-  ok('the printer gets 16 pages', n === '16', n);
+  ok('the printer gets every page', p.includes(`pages ${whole} `), p.slice(0, 40));
   await c.run(`hideAmounts(false)`);
   rmSync(c.folder + '/print.pdf');
   await c.run(
     `(()=>{const x=document.getElementById('paperpass');x.value='Müller';x.dispatchEvent(new Event('input',{bubbles:true}))})()`,
   );
   await click('[data-act=paper-pdf]');
-  await wait(900);
   ok(
     'a password a PDF cannot have is refused',
-    pdfs().length === 0 &&
-      /letters A to Z/.test(await c.run(`document.getElementById('toast').innerText`)) &&
-      (await c.run(`document.activeElement.id`)) === 'paperpass',
+    (await said(/letters A to Z/)) && pdfs().length === 0 && (await c.run(`document.activeElement.id`)) === 'paperpass',
     await c.run(`document.getElementById('toast').innerText`),
   );
   await c.run(
@@ -84,20 +81,15 @@ if (part === 'a') {
   );
   await c.run(`fake={where:true,pdf:false}`);
   await click('[data-act=paper-pdf]');
-  await wait(700);
-  ok(
-    'a place that cannot be written is said',
-    /could not be saved/.test(await c.run(`document.getElementById('toast').innerText`)),
-  );
+  ok('a place that cannot be written is said', await said(/could not be saved/));
 } else {
   await c.run(`location.hash='#report'`);
-  await wait(900);
-  ok('16 sheets', (await sheets()) === 16);
+  await full();
   await click('[data-chapter=where]');
   await wait(300);
   ok(
     'a chapter left out',
-    (await sheets()) === 13 &&
+    [2, 3, 4].includes(whole - (await sheets())) &&
       (await c.run(`document.activeElement.dataset.chapter`)) === 'where' &&
       (await c.run(`document.activeElement.getAttribute('aria-pressed')`)) === 'false',
     await sheets(),
@@ -124,7 +116,7 @@ if (part === 'a') {
     await click(`[data-chapter=${k}]`);
     await wait(60);
   }
-  ok('all back', (await sheets()) === 16, await sheets());
+  ok('all back', (await sheets()) === whole, await sheets());
   await click('[data-pages=one]');
   await wait(300);
   ok(
@@ -155,8 +147,7 @@ if (part === 'a') {
   await c.run(`location.hash='#home'`);
   await wait(600);
   await c.run(script('Save the Money Report'));
-  ok('⌘E from Home makes the PDF', await until(() => pdfs().length === 1), pdfs()[0]);
-  await wait(800);
+  ok('⌘E from Home makes the PDF', (await until(() => pdfs().length === 1)) && (await said(/Open it/)), pdfs()[0]);
   ok('with the name in it', /Asha & <i>Ravi<\/i>/.test(text(pdfs()[0])));
   await c.run(`location.hash='#home'`);
   await wait(500);

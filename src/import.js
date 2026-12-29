@@ -119,7 +119,7 @@ async function readJob(job) {
 const COLUMNS_KEY = 'finance-app-columns';
 const knownColumns = () => {
   try {
-    return JSON.parse(readNote(COLUMNS_KEY)) || {};
+    return Object.fromEntries(Object.entries(JSON.parse(readNote(COLUMNS_KEY))).filter(([k]) => k.startsWith('#')));
   } catch {
     return {};
   }

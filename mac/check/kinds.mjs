@@ -37,13 +37,7 @@ writeFileSync(
 );
 await c.ask('files', { paths: [f] });
 await wait(1200);
-const until = async (js, ms = 5000) => {
-  for (let i = 0; i < ms / 60; i++) {
-    if (await c.run(js)) return true;
-    await wait(60);
-  }
-  return false;
-};
+const { until } = c;
 ok(
   'the first question is about the big money that came in',
   /CITY LENDERS/i.test(await c.run(`document.querySelector('.quiz h3')?.innerText || ''`)),

@@ -10,7 +10,7 @@ Please [report it privately](https://github.com/Ashishdeshmukh007/drashta/securi
 |---|---|
 | watches your network | **No.** The app opens no connection at all |
 | sits at your unlocked Mac while Drashta is locked | **No.** They need your finger, your PIN or your paper code, and each wrong try from the fifth on costs more time |
-| copies the data file, and you have a PIN | **Not directly, but they can guess.** See below |
+| copies the data file, and you have a PIN | **No.** The PIN works only together with the security chip of your Mac. An older Intel Mac without that chip is the exception, see below |
 | copies the data file, and you have no PIN | **Yes.** It is readable text |
 | finds a backup file, an Excel export or the printed report | **Yes.** A backup is plain on purpose, so you can always get your data back. The report can have a password |
 | already runs programs on your Mac under your name | **Yes.** No app can protect you from that |
@@ -21,11 +21,13 @@ Please [report it privately](https://github.com/Ashishdeshmukh007/drashta/securi
 
 One random key scrambles the data with AES-256-GCM. That key is never stored as it is. There are only sealed copies of it:
 
-- one sealed with your **PIN** (PBKDF2 with SHA-256, 600,000 rounds, its own salt),
-- one sealed with your **paper code** of 16 signs, in the same way,
-- one that only the **Secure Enclave** of this Mac can open, after a finger that was enrolled when you set it up. It stops working when the fingerprints on the Mac change.
+- one sealed with your **PIN** (PBKDF2 with SHA-256, 600,000 rounds, its own salt), and then once more by the **Secure Enclave**, the security chip of this Mac,
+- one sealed with your **paper code** of 16 random signs, in the same way as the PIN but without the chip, so it works on every Mac,
+- one that only the Secure Enclave can open, after a **finger** that was enrolled when you set it up. It stops working when the fingerprints on the Mac change.
 
-**The honest limit:** a PIN has six digits, so there are one million of them. On the locked screen, wrong tries are slowed down. But somebody who has *copied the file* can try all of them on a strong computer, without any waiting. The paper code is far too long for that. Tying the PIN to the Mac's security chip is on the list.
+When you change the PIN, or choose a new one after using the paper code, all older copies of the data on this Mac are removed. They would still open with the old PIN.
+
+**The honest limit:** a PIN has six digits, so there are only one million of them. The locked screen slows wrong tries down, and the chip makes a copied file useless on another computer. But an Intel Mac without that chip, and the browser, have nothing to tie the PIN to. There, somebody who has *copied the file* can try all the numbers on a strong computer. The paper code is far too long for that.
 
 If you lose the PIN, the paper code and the finger, nobody can open the data. There is no back door.
 

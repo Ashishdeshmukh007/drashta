@@ -68,7 +68,7 @@ The files in `src/` are plain scripts that share one page. They are loaded in th
 
 [`mac/Drashta.swift`](../mac/Drashta.swift) opens the page in WebKit, the engine that is already part of macOS. That keeps the app at 12 MB, most of which is the letter reader for photos.
 
-The page talks to the Mac through one door, `webkit.messageHandlers.drashta`, with a handful of words: `keep` (save this), `print`, `pdf`, `seal` and `open` (the fingerprint), `look` (dark or light). The page's `localStorage` is replaced by the app's own file, so the screens save in the same way in the browser and on the Mac.
+The page talks to the Mac through one door, `webkit.messageHandlers.drashta`, with a handful of words: `keep` (save this), `print`, `pdf`, `seal` and `open` (the fingerprint), `tie` and `untie` (the PIN and the security chip), `look` (dark or light). The page's `localStorage` is replaced by the app's own file, so the screens save in the same way in the browser and on the Mac.
 
 The data is one JSON file in `~/Library/Application Support/Drashta`. It is written in one step, so a crash never leaves half a file. On the first use of each day the last version is put aside, and 14 of those copies are kept. **File, Go Back to an Earlier Day** opens them. If the file is ever damaged, the newest good copy is opened and the damaged one is kept too.
 

@@ -45,6 +45,47 @@ test('the PIN and the paper code open the same key, and nothing else does', asyn
   assert.ok(!JSON.stringify([pin, paper]).includes('481592') && !JSON.stringify([pin, paper]).includes(LO.toText(raw)));
 });
 
+test('on a Mac the PIN opens nothing without the security chip of that Mac', async t => {
+  const raw = LO.random(32),
+    kept = new Map(),
+    chip = answer => {
+      globalThis.DRASHTA = { chip: true };
+      globalThis.webkit = { messageHandlers: { drashta: { postMessage: async m => answer(m) } } };
+    };
+  t.after(() => {
+    delete globalThis.DRASHTA;
+    delete globalThis.webkit;
+  });
+  const good = m => {
+    if (m.what === 'tie') return kept.set('blob' + kept.size, m.key) && 'blob' + (kept.size - 1);
+    if (!kept.has(m.blob)) throw new Error('gone');
+    return kept.get(m.blob);
+  };
+  chip(good);
+  const slot = await LO.pinSlot('481592', raw);
+  assert.deepEqual(Object.keys(slot), ['salt', 'chip'], 'what the PIN can be tried on is not in the file');
+  assert.deepEqual(await LO.openPin(slot, '481592'), raw);
+  assert.equal(await LO.openPin(slot, '481593'), null);
+  // A lock from before the chip was used moves over as it is. Nobody has to type the PIN for it.
+  const older = await LO.slotFor('481592', raw, 'pin'),
+    moved = await LO.tied(older);
+  assert.deepEqual(Object.keys(moved), ['salt', 'chip']);
+  assert.deepEqual(await LO.openPin(moved, '481592'), raw);
+  assert.equal(await LO.tied(moved), moved, 'once is enough');
+  kept.clear(); // the file is on another Mac now
+  assert.equal(await LO.openPin(slot, '481592'), undefined);
+  // A chip that fails, or gives back something else, is not trusted: the PIN then works as without one.
+  for (const bad of [() => Promise.reject(new Error('no')), m => (m.what === 'tie' ? 'blob' : 'something else')]) {
+    chip(bad);
+    const plain = await LO.pinSlot('481592', raw);
+    assert.deepEqual(Object.keys(plain), ['salt', 'key']);
+    assert.deepEqual(await LO.openPin(plain, '481592'), raw);
+    assert.equal(await LO.tied(older), older);
+  }
+  globalThis.DRASHTA = { chip: false };
+  assert.deepEqual(Object.keys(await LO.pinSlot('481592', raw)), ['salt', 'key']);
+});
+
 test('easy PINs are refused, others are not', () => {
   for (const pin of [
     '000000',
