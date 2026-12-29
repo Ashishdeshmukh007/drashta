@@ -1,0 +1,41 @@
+name: Something is wrong
+description: A wrong number, a crash, a button that does nothing
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Please never attach a real statement, a backup or a picture of your own money.** The practice files in `samples/` show most problems just as well.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      placeholder: I dropped a CSV with 40 payments, and Home shows only 39 of them.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can I see it too?
+      description: Step by step. If a file is needed, change names and amounts first, or use a practice file.
+      placeholder: |
+        1. Open Add data
+        2. Drop "3 SBI home account.csv"
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Drashta and of macOS
+      description: Menu Drashta, About Drashta. For the browser, say which one.
+      placeholder: Drashta 1.0.0, macOS 15.2
+    validations:
+      required: true
+  - type: checkboxes
+    id: clean
+    attributes:
+      label: One last look
+      options:
+        - label: There is nothing of my own money in this report
+          required: true

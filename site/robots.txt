@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://ashishdeshmukh007.github.io/drashta/sitemap.xml

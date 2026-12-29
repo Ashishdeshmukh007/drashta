@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Locks the page: it may not send or fetch anything over the internet. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: blob: 'wasm-unsafe-eval'; worker-src blob:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: blob:; font-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drashta: see it all, stay free</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2314224a'/%3E%3Cg transform='translate(5 3) scale(.85)'%3E%3Cg fill='%23ffb51f'%3E%3Cpath d='M32 17c-4.200-4.600-4.200-10.400 0-15 4.200 4.600 4.200 10.400 0 15z'/%3E%3Cpath d='M32 17c-4.200-4.600-4.200-10.400 0-15 4.200 4.600 4.200 10.400 0 15z' transform='rotate(-34 32 39)'/%3E%3Cpath d='M32 17c-4.200-4.600-4.200-10.400 0-15 4.200 4.600 4.200 10.400 0 15z' transform='rotate(34 32 39)'/%3E%3C/g%3E%3Cpath d='M4 40C12 27 22 21 32 21S52 27 60 40C52 53 42 59 32 59S12 53 4 40z' fill='none' stroke='%23fff' stroke-width='4' stroke-linejoin='round'/%3E%3Cg fill='none' stroke-width='7'%3E%3Cpath d='M32 29.500A10.500 10.500 0 0 1 42.500 40' stroke='%233d97ff'/%3E%3Cpath d='M42.500 40A10.500 10.500 0 0 1 32 50.500' stroke='%2300c9a2'/%3E%3Cpath d='M32 50.500A10.500 10.500 0 0 1 21.500 40' stroke='%23f47230'/%3E%3Cpath d='M21.500 40A10.500 10.500 0 0 1 32 29.500' stroke='%23ffb51f'/%3E%3C/g%3E%3Ccircle cx='32' cy='40' r='3.600' fill='%23fff'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+<script src="lock.js"></script>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand"><span class="logo" id="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#ffb51f"><path d="M32 17c-4.200-4.600-4.200-10.400 0-15 4.200 4.600 4.200 10.400 0 15z"/><path d="M32 17c-4.200-4.600-4.200-10.400 0-15 4.200 4.600 4.200 10.400 0 15z" transform="rotate(-34 32 39)"/><path d="M32 17c-4.200-4.600-4.200-10.400 0-15 4.200 4.600 4.200 10.400 0 15z" transform="rotate(34 32 39)"/></g><path d="M4 40C12 27 22 21 32 21S52 27 60 40C52 53 42 59 32 59S12 53 4 40z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><g fill="none" stroke-width="7"><path d="M32 29.500A10.500 10.500 0 0 1 42.500 40" stroke="#3d97ff"/><path d="M42.500 40A10.500 10.500 0 0 1 32 50.500" stroke="#00c9a2"/><path d="M32 50.500A10.500 10.500 0 0 1 21.500 40" stroke="#f47230"/><path d="M21.500 40A10.500 10.500 0 0 1 32 29.500" stroke="#ffb51f"/></g><circle cx="32" cy="40" r="3.600" fill="#fff"/></svg></span><span>Drashta <i lang="sa">द्रष्टा</i><small>See it all. Stay free.</small></span></div>
+    <nav id="nav" aria-label="Tools"></nav>
+    <div id="accounts"></div>
+    <div class="sidefoot" id="sidefoot"></div>
+  </aside>
+  <div class="content">
+    <header>
+      <div><h1 id="title">Home</h1><p id="subtitle"></p></div>
+      <button class="findpill quick" data-act="search" data-ico="find">Search payments<kbd>⌘K</kbd></button>
+      <button class="round" id="undo" data-undo data-ico="back" title="Undo the last change" aria-label="Undo the last change" hidden></button>
+      <button class="round" id="hide" data-act="hide" title="Hide or show all amounts" aria-label="Hide all amounts"></button>
+      <button class="round" id="lock"></button>
+      <a class="btn primary" href="#add">Add data</a>
+      <div class="seg" id="theme" role="group" aria-label="Colour theme"></div>
+    </header>
+    <main id="main"></main>
+  </div>
+</div>
+<div id="tip" role="status"></div>
+<dialog id="welcome" aria-labelledby="hello"></dialog>
+<div id="door" role="dialog" aria-modal="true" aria-labelledby="doortitle" hidden></div>
+<dialog id="panel" aria-label="Details"></dialog>
+<div id="toast" role="status"></div>
+<div id="spot" hidden></div>
+<div id="bubble" role="dialog" aria-modal="true" aria-labelledby="tourtitle" hidden></div>
+<div id="dropveil" aria-hidden="true"><div><b>Drop it anywhere</b><span>PDF, Excel, CSV or pictures</span></div></div>
+<script src="eye.js"></script>
+<script src="logic.js"></script>
+<script src="plans.js"></script>
+<script src="charts.js"></script>
+<script src="read.js"></script>
+<script src="photo.js"></script>
+<script src="passwords.js"></script>
+<script src="sense.js"></script>
+<script src="ahead.js"></script>
+<script src="explain.js"></script>
+<script src="report.js"></script>
+<script src="tools.js"></script>
+<script src="sheets.js"></script>
+<script src="import.js"></script>
+<script src="review.js"></script>
+<script src="extras.js"></script>
+<script src="fill.js"></script>
+<script src="sound.js"></script>
+<script src="home.js"></script>
+<script src="pays.js"></script>
+<script src="paper.js"></script>
+<script src="app.js"></script>
+<script src="welcome.js"></script>
+</body>
+</html>

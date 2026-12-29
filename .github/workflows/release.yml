@@ -1,0 +1,52 @@
+name: Release
+
+# Push a tag such as v1.2.0. It has to be the version in mac/Info.plist, and CHANGELOG.md needs a part for it.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: macos-26
+    timeout-minutes: 25
+    permissions:
+      contents: write # makes the release
+      id-token: write # signs where it was built
+      attestations: write # keeps that signature
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 'lts/*'
+      - name: Tag, app and list of changes name the same version
+        run: |
+          version="$(plutil -extract CFBundleShortVersionString raw mac/Info.plist)"
+          test "v$version" = "$GITHUB_REF_NAME"
+          awk -v v="$version" '/^## /{p=($2==v);next} p' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          test -s "$RUNNER_TEMP/notes.md"
+          cat >> "$RUNNER_TEMP/notes.md" <<'END'
+
+          ---
+
+          **Install:** open `Drashta.dmg` and drag the eye into Applications. The first time, macOS says it cannot check the app: open System Settings, Privacy & Security, and press **Open Anyway**. Or use the [one-line installer](https://github.com/Ashishdeshmukh007/drashta#get-it), which does not show that message.
+          END
+      - run: npm test
+      - name: Build
+        run: sh mac/release.sh "$RUNNER_TEMP/release"
+      - name: Sign where it was built
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            ${{ runner.temp }}/release/Drashta.dmg
+            ${{ runner.temp }}/release/Drashta.zip
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/release"
+          gh release create "$GITHUB_REF_NAME" Drashta.dmg Drashta.zip SHA256SUMS --repo "$GITHUB_REPOSITORY" --verify-tag --title "Drashta ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"

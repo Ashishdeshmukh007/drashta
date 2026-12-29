@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.icns binary
+# Banks write these with Windows line ends; the reader is tested on exactly that.
+samples/*.csv -text
+samples/** linguist-generated
+src/vendor/** linguist-vendored -diff
+docs/** linguist-documentation

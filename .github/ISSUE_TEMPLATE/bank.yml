@@ -1,0 +1,56 @@
+name: My bank does not work yet
+description: A statement that is not read, or read wrongly
+title: "Bank: "
+labels: [bank]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not attach the statement.** The column headings and one or two invented lines are enough to teach Drashta a new layout.
+        Want to do it yourself? It is [four small steps](https://github.com/Ashishdeshmukh007/drashta/blob/main/.github/CONTRIBUTING.md#teach-it-your-bank).
+  - type: input
+    id: bank
+    attributes:
+      label: Bank and country
+      placeholder: Example Bank, India
+    validations:
+      required: true
+  - type: dropdown
+    id: file
+    attributes:
+      label: What kind of file is it?
+      options: [PDF, Excel, CSV, Picture, Something else]
+    validations:
+      required: true
+  - type: textarea
+    id: headings
+    attributes:
+      label: The column headings, exactly as printed
+      placeholder: Txn Date | Value Date | Description | Ref No. | Debit | Credit | Balance
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: lines
+    attributes:
+      label: Two lines in the same shape, with invented names and amounts
+      placeholder: |
+        01/12/2026 | 01/12/2026 | UPI/412345678901/CORNER SHOP | 412345 | 54.30 |  | 945.70
+        02/12/2026 | 02/12/2026 | NEFT ACME LTD SALARY | 998877 |  | 2,500.00 | 3,445.70
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What did Drashta do with it?
+      placeholder: It asked which column is the date. After that, money in was shown as money out.
+    validations:
+      required: true
+  - type: checkboxes
+    id: clean
+    attributes:
+      label: One last look
+      options:
+        - label: The names, numbers and amounts above are invented
+          required: true

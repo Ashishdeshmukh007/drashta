@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drashta: private, offline personal finance app for Mac</title>
+<meta name="description" content="Free, open-source money app for Mac. Drop in bank and card statements (PDF, Excel, CSV, photo) and see spending, budget, loans, investments and net worth. No account, no cloud, no tracking.">
+<link rel="canonical" href="https://ashishdeshmukh007.github.io/drashta/">
+<meta name="theme-color" content="#0b1738">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Drashta">
+<meta property="og:url" content="https://ashishdeshmukh007.github.io/drashta/">
+<meta property="og:title" content="Drashta: see it all, stay free">
+<meta property="og:description" content="The offline money app for Mac. Drop in your bank statements and see spending, loans, investments and net worth. Open source. No account, no cloud.">
+<meta property="og:image" content="https://ashishdeshmukh007.github.io/drashta/social.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preload" href="tiro.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Drashta",
+      "alternateName": "द्रष्टा",
+      "description": "Private, offline personal finance app for Mac. Reads bank and card statements on your own computer and shows spending, budget, loans, investments and net worth.",
+      "url": "https://ashishdeshmukh007.github.io/drashta/",
+      "image": "https://ashishdeshmukh007.github.io/drashta/social.png",
+      "applicationCategory": "FinanceApplication",
+      "operatingSystem": "macOS 14 or newer",
+      "softwareVersion": "1.0.0",
+      "downloadUrl": "https://github.com/Ashishdeshmukh007/drashta/releases/latest",
+      "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "name": "Drashta",
+      "codeRepository": "https://github.com/Ashishdeshmukh007/drashta",
+      "programmingLanguage": ["JavaScript", "Swift"],
+      "license": "https://www.gnu.org/licenses/agpl-3.0.html"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header>
+  <a class="name" href="./"><img src="logo.svg" width="36" height="36" alt="">Drashta</a>
+  <nav aria-label="Page">
+    <a href="#questions">What it answers</a>
+    <a href="#private">Privacy</a>
+    <a href="#faq">Questions</a>
+    <a class="star" href="https://github.com/Ashishdeshmukh007/drashta">GitHub</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="say">
+      <h1>See it all.<br>Stay free.</h1>
+      <p class="lead">Drop in your bank statements. Drashta reads them on your own Mac and shows where the money goes, what you owe, what you own and what to do next. No account, no cloud, nothing to subscribe to.</p>
+      <p class="go">
+        <a class="btn gold" href="https://github.com/Ashishdeshmukh007/drashta/releases/latest/download/Drashta.dmg">Download for Mac</a>
+        <a class="btn" href="demo/">Try it in the browser</a>
+      </p>
+      <p class="small">Free and open source. Needs macOS 14 or newer, on an Apple or Intel chip.</p>
+    </div>
+    <figure class="gaze" id="gaze" aria-label="The Drashta eye. Its iris is a spending chart: tap a colour to see the amount.">
+      <!-- the eye is drawn by gaze.js; without scripts the logo stands here -->
+      <img src="logo.svg" width="420" height="420" alt="">
+      <figcaption id="seen" aria-live="polite"></figcaption>
+    </figure>
+  </section>
+
+  <figure class="window">
+    <video id="film" src="film.mp4" poster="film-still.webp" width="1600" height="1014" muted loop playsinline controls preload="metadata" aria-label="A short film of the app: eleven files are dropped in, one password is typed, and the Home, Loans and Net worth screens fill themselves"></video>
+  </figure>
+
+  <section class="ask" id="questions">
+    <h2>It answers the questions a bank app does not</h2>
+    <div class="asks" id="asks">
+      <details name="ask" open><summary>What can I still spend this month?</summary><div><p>Bills, EMIs and savings are taken out first. What is left is yours, by the day. Type a price and it says if you can afford it.</p><img loading="lazy" src="ask-spend-dark.webp" width="1600" height="856" alt="A card that says 3,533 rupees are safe to spend till month end"></div></details>
+      <details name="ask"><summary>Where does the money go?</summary><div><p>Every payment gets a kind by itself, and money that only moves between your own accounts is not counted. Tap a month, a colour or a bar and the list follows.</p><img loading="lazy" src="ask-where-dark.webp" width="1600" height="856" alt="Payments by month as stacked bars, with the biggest kinds of spending beside them"></div></details>
+      <details name="ask"><summary>When am I free of my loans?</summary><div><p>Three ways to pay them off, side by side, with the date and the interest of each. Move the slider and watch the end date come closer.</p><img loading="lazy" src="ask-loans-dark.webp" width="1600" height="856" alt="Loans falling month by month to zero, with a slider for paying more"></div></details>
+      <details name="ask"><summary>What am I worth?</summary><div><p>Everything you own minus everything you owe, each item added one by one with the total at the end. Funds, shares, gold, property, pension, cash.</p><img loading="lazy" src="ask-worth-dark.webp" width="1600" height="856" alt="Net worth with every item listed and a running total"></div></details>
+      <details name="ask"><summary>What should I do next?</summary><div><p>One best use of your money right now, then the plan after it: savings each month, safety money, and seven ways to earn more, judged for your own hours and capital.</p><img loading="lazy" src="ask-next-dark.webp" width="1600" height="856" alt="A savings plan in three speeds with the month each goal is ready"></div></details>
+    </div>
+  </section>
+
+  <section class="private" id="private">
+    <div>
+      <h2>It cannot send your numbers anywhere. Check it yourself.</h2>
+      <p>Drashta has no server, no sign-up and no analytics. That is easy to say, so here is how to prove it in a minute.</p>
+    </div>
+    <ul>
+      <li><b>Switch off the Wi-Fi</b><span>Everything still works: reading statements, photos, charts, reports.</span></li>
+      <li><b>Read one line of the code</b><span><a href="https://github.com/Ashishdeshmukh007/drashta/blob/main/src/index.html">src/index.html</a> tells the web engine to refuse every connection: <code>connect-src 'none'</code></span></li>
+      <li><b>Ask your Mac</b><span>With the app open, this prints nothing, because there is no connection to list: <code>lsof -i -a -p $(pgrep -x Drashta)</code></span></li>
+    </ul>
+    <p class="lock">Set a PIN and everything is scrambled with AES-256. Touch ID opens it with a key that never leaves your Mac’s security chip. A paper code gets you back in if you forget the PIN.</p>
+  </section>
+
+  <section class="paper">
+    <div>
+      <h2>A report you can hand over</h2>
+      <p>Your whole picture on A4: where you stand, what it means, what to do first, and how every number was worked out. The way a good adviser would leave it on the table.</p>
+      <p><a class="btn ink" href="example-report.pdf">Open the example report</a></p>
+    </div>
+    <img loading="lazy" src="report.webp" width="1800" height="963" alt="Pages of the printed money report: a cover, a summary, charts of money in and out, loans and net worth">
+  </section>
+
+  <section class="reads">
+    <h2>It reads what your bank already gives you</h2>
+    <dl>
+      <div><dt>Files</dt><dd>PDF, Excel, CSV and OpenDocument, also when they are locked with a password.</dd></div>
+      <div><dt>Pictures</dt><dd>Screenshots of a payment app and photos of a passbook, read on the Mac and shown to you line by line before anything counts.</dd></div>
+      <div><dt>Accounts</dt><dd>Bank accounts, credit cards, mutual funds (CAMS, KFintech, CDSL), NPS and broker holdings.</dd></div>
+      <div><dt>Any other bank</dt><dd>The app works out the columns from the numbers and proves them against the balance. If it is not sure, it asks.</dd></div>
+      <div><dt>By hand</dt><dd>Eight ready Excel sheets with an example in each, or type it in the app.</dd></div>
+      <div><dt>Money</dt><dd>Twelve currencies, each written the way its country writes it.</dd></div>
+    </dl>
+  </section>
+
+  <section class="faq" id="faq">
+    <h2>Questions</h2>
+    <details><summary>Is it really free?</summary><p>Yes. It is free software under the GNU AGPL 3.0 licence. There is no paid version and nothing to subscribe to.</p></details>
+    <details><summary>Which banks does it know?</summary><p>These have a test of their own. India: HDFC, ICICI, SBI, Axis, Kotak. Europe: N26, Revolut, Sparkasse, DKB, ING, comdirect, Boursorama, Fineco, Nordea, mBank, PostFinance. Britain and the US: Monzo, Starling, Barclays, NatWest, HSBC, Chase, Bank of America, Wells Fargo. A bank it has never seen usually works too, and when it is not sure, it asks. If yours does not work, <a href="https://github.com/Ashishdeshmukh007/drashta/issues/new?template=bank.yml">tell us the column names</a>, never the statement.</p></details>
+    <details><summary>Why does macOS warn me when I open it?</summary><p>Apple shows that warning for every app that has not been through its paid developer programme. Drashta has not, yet. You can open it from System Settings, Privacy &amp; Security, Open Anyway. You can also build it from the source in about a minute, and then there is no warning.</p></details>
+    <details><summary>Does it work on Windows, Linux or a phone?</summary><p>The app is for the Mac. The <a href="demo/">browser version</a> is the same screens and runs anywhere, also on your own computer from a downloaded copy.</p></details>
+    <details><summary>Can I move my data out again?</summary><p>Any time. Save a backup file (plain JSON), the report as PDF, or your numbers as Excel sheets.</p></details>
+    <details><summary>Is this financial advice?</summary><p>No. It is your own numbers, sorted and explained. For a big decision, talk to a licensed adviser. The report is a good thing to bring along.</p></details>
+  </section>
+
+  <section class="end">
+    <p class="deva" lang="sa">द्रष्टा</p>
+    <p>Drashta is Sanskrit for the one who sees: the calm witness who watches everything and is held by nothing.</p>
+    <p class="go"><a class="btn gold" href="https://github.com/Ashishdeshmukh007/drashta/releases/latest/download/Drashta.dmg">Download for Mac</a> <a class="btn" href="https://github.com/Ashishdeshmukh007/drashta">Star it on GitHub</a></p>
+  </section>
+</main>
+
+<footer>
+  <p>Free software, AGPL-3.0. Not financial advice. Bank and company names belong to their owners, and none of them is connected with this project.</p>
+  <p><a href="https://github.com/Ashishdeshmukh007/drashta">Source</a> <a href="https://github.com/Ashishdeshmukh007/drashta/security/policy">Security</a> <a href="https://github.com/Ashishdeshmukh007/drashta/blob/main/.github/CONTRIBUTING.md">Help build it</a> <a href="https://github.com/Ashishdeshmukh007/drashta/releases">Versions</a></p>
+</footer>
+<script src="gaze.js"></script>
+</body>
+</html>

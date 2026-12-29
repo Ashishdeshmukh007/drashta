@@ -1,0 +1,34 @@
+{
+ "income": 1811742,
+ "spend": 782582.9200000002,
+ "emi": 588600,
+ "invest": 192000,
+ "own": 1302143.52,
+ "byAccount": {
+  "hdfc": {
+   "payments": 132,
+   "close": 31493.42
+  },
+  "icici": {
+   "payments": 39,
+   "close": 397958.24
+  },
+  "sbi": {
+   "payments": 68,
+   "close": 113456.12
+  },
+  "hcard": {
+   "payments": 123,
+   "close": -182957.95
+  },
+  "acard": {
+   "payments": 42,
+   "close": 0
+  }
+ },
+ "funds": {
+  "count": 8,
+  "value": 1467411.02,
+  "cost": 1094000
+ }
+}

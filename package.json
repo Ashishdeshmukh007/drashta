@@ -1,0 +1,23 @@
+{
+  "name": "drashta",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Private, offline personal finance app for Mac. Reads bank and card statements on your own computer.",
+  "license": "AGPL-3.0-only",
+  "homepage": "https://ashishdeshmukh007.github.io/drashta/",
+  "repository": "github:Ashishdeshmukh007/drashta",
+  "bugs": "https://github.com/Ashishdeshmukh007/drashta/issues",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test",
+    "app": "sh mac/build.sh",
+    "check": "node mac/check/run.mjs",
+    "site": "sh site/build.sh",
+    "format": "npx prettier@3.10.3 --write src/*.js src/*.css test mac/check/*.mjs samples/build.js samples/load.js samples/make.js site/*.js site/*.css site/demo/*.js && xcrun swift-format format -i mac/Drashta.swift mac/check/pages.swift"
+  },
+  "prettier": {
+    "printWidth": 120,
+    "singleQuote": true,
+    "arrowParens": "avoid"
+  }
+}

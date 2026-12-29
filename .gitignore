@@ -1,0 +1,34 @@
+# Only what is named here can get into git.
+# A bank statement or a backup lying in this folder never can.
+/*
+!/.github/
+!/docs/
+!/mac/
+!/samples/
+!/site/
+!/src/
+!/test/
+!/.editorconfig
+!/.gitattributes
+!/.gitignore
+!/CHANGELOG.md
+!/LICENSE
+!/README.md
+!/install.sh
+!/package.json
+
+# Money files stay out of those folders too, except the invented ones.
+*.pdf
+*.xls
+*.xlsx
+*.xlsm
+*.ods
+*.csv
+*backup*.json
+!/samples/*
+!/samples/locked/*
+!/docs/example-report.pdf
+
+.DS_Store
+/docs/mockups/
+/docs/superpowers/
